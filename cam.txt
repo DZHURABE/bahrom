@@ -1,0 +1,6 @@
+text="(NEXT|OK|DENY|No thanks|Got it)" -> 
+shutter_button|content-desc="Shutter" -> 160 580
+done_button|content-desc="Done"|text="OK" -> 160 580
+total 80
+-rwxrwx--- 1 u0_a180 media_rw 75381 2026-12-24 17:34 BH_2026-12-24_2039_1.jpg
+Row: 0 _display_name=BH_2026-12-24_2039_1.jpg, _size=75381, relative_path=Pictures/BH Bilyard/

@@ -15,8 +15,13 @@ window.BIL = (() => {
   const firstUser = a => new Promise(r => { const un = a.onAuthStateChanged(u => { un(); r(u); }); });
 
   /* Ишчи ҳаволаси: #i=992XXXXXXXXX.кАлит */
-  const m = /^#i=(\d{8,15})\.([a-z0-9]{6,40})$/.exec(location.hash);
-  if(m){ LS.set(KEY, {ph:m[1], wid:m[2]}); history.replaceState(null, "", location.pathname); }
+  const m = /^#i=(\d{8,15})\.([a-z0-9]{6,40})$/.exec(location.hash) || /^\?i=(\d{8,15})\.([a-z0-9]{6,40})$/.exec(location.search);
+  if(m){ const o=LS.get(KEY); if(!o || o.ph!==m[1] || o.wid!==m[2]) LS.set(KEY, {ph:m[1], wid:m[2]}); history.replaceState(null, "", location.pathname); }
+  /* iPhone: экранга қўшилган илованинг хотираси Safari'дан алоҳида, шунинг учун ишчи ҳаволаси манзилда қолади */
+  if(/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1)){
+    const w=LS.get(KEY);
+    if(w && w.wid){ history.replaceState(null, "", location.pathname+"?i="+w.ph+"."+w.wid+(m?"":location.hash)); const l=document.querySelector("link[rel=manifest]"); if(l) l.remove(); }
+  }
   const omail = (ph, v) => `${ph}_${v}@bh-bilyard.app`;
   const ver0 = async ph => { const s = await fs.doc("vers/"+ph).get(); return s.exists ? s.data().v||0 : -1; };
 

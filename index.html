@@ -4,6 +4,9 @@
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
 <meta name="theme-color" content="#0F9D7A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BH Бильярд">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -11,7 +14,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="db.js?v=2"></script>
+<script src="db.js?v=3"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
 <script>try{var t=localStorage.getItem("bilyard_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -777,7 +780,7 @@ const A={
  more30:async(id,b)=>{const t=table(id),x=t&&run(t);if(!x?.d)return;b.disabled=true;try{await upd('live/'+id,{run:{d:x.d+18e5}});say(tn(t.name)+tr(': 30 дақиқа қўшилди'))}catch(e){b.disabled=false;say(why(e))}},
  day:id=>{S.day=id;S.more=20;draw()},per:id=>{S.per=id;S.day=undefined;S.more=20;if(id==='cust'&&!S.d1){S.d1=add(today(),-6);S.d2=today();$('d1').value=S.d1;$('d2').value=S.d2}keep();subLog();draw()},
  more:()=>{S.more+=40;draw()},pics:id=>{(S.pic??={})[id]=1;draw()},copy:async(id,b)=>{try{await navigator.clipboard.writeText(BIL.link(id));b.textContent=tr('Нусха олинди')}catch{const i=$('lnk');i.focus();i.select()}},next:()=>commit(cur.ok,cur.done,S.dlg.a.id),
- out:async()=>{await BIL.logout();history.replaceState(null,'',location.pathname);location.reload()},regm:id=>{reg=id==='1';$('le').hidden=true;drawLogin()},swap:async()=>{if(BIL.mode==='wait')await BIL.logout();else BIL.forget();location.reload()},clubon:async(id,b)=>{b.disabled=true;try{await slow(BIL.setClub(id,!D.clubs.find(x=>x.id===id)?.on))}catch(e){b.disabled=false;say(why(e))}},clubpw:async(id,b)=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent=tr('Ростдан тиклансинми? Яна босинг');return}try{await slow(BIL.resetPw(id));say(tr('Эски парол ёпилди. Клуб эгаси шу рақам билан қайта рўйхатдан ўтиб, янги парол қўйсин. Маълумотлари жойида қолади.'),12000)}catch(e){say(why(e))}},who:id=>{$('who').value=id;$('pw').value='';$('le').hidden=true;pickWho();$('pw').focus()},eye:()=>{const on=$('pw').type==='password';$('pw').type=$('pw2').type=on?'text':'password';$('slash').style.display=on?'none':'';$('eye').setAttribute('aria-pressed',on)},sound:()=>{beep();setTimeout(draw,300)},
+ out:async()=>{await BIL.logout();history.replaceState(null,'',location.pathname);location.reload()},regm:id=>{reg=id==='1';$('le').hidden=true;drawLogin()},swap:async()=>{if(BIL.mode==='wait')await BIL.logout();else{BIL.forget();history.replaceState(null,'',location.pathname)}location.reload()},clubon:async(id,b)=>{b.disabled=true;try{await slow(BIL.setClub(id,!D.clubs.find(x=>x.id===id)?.on))}catch(e){b.disabled=false;say(why(e))}},clubpw:async(id,b)=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent=tr('Ростдан тиклансинми? Яна босинг');return}try{await slow(BIL.resetPw(id));say(tr('Эски парол ёпилди. Клуб эгаси шу рақам билан қайта рўйхатдан ўтиб, янги парол қўйсин. Маълумотлари жойида қолади.'),12000)}catch(e){say(why(e))}},who:id=>{$('who').value=id;$('pw').value='';$('le').hidden=true;pickWho();$('pw').focus()},eye:()=>{const on=$('pw').type==='password';$('pw').type=$('pw2').type=on?'text':'password';$('slash').style.display=on?'none':'';$('eye').setAttribute('aria-pressed',on)},sound:()=>{beep();setTimeout(draw,300)},
  ack:()=>{ack=[...ack,...calls.map(c=>c[0])].slice(-200);try{localStorage.setItem('bilyard_ack',JSON.stringify(ack))}catch{}tick()},close:()=>$('dlg').close(),worker:()=>{S.worker=true;draw();scrollTo(0,0)},admin:()=>{S.worker=false;draw()},
  rm:(id,b)=>{if(!sure){sure=true;b.textContent=tr('Ростдан ўчирилсинми? Яна босинг');return}commit(cur.rm,tr('Ўчирилди'))}
 };

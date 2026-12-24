@@ -6,6 +6,8 @@ window.BIL = (() => {
   const LS = { get(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }, set(k,v){ try{ v===null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
   const B = { mode:"loading", ph:"", wid:"", uid:"", info:null, cc:"" };
   let auth, fs;
+  /* Кешдан кейин серверда тасдиқланганини ҳам билдирсин: усиз бўш база «юкланяпти»да қолиб кетади */
+  const META = { includeMetadataChanges:true };
   const mail = (ph, wid, n) => `bw.${ph}.${wid}.${n}@bh-bilyard.app`;
   const pass = (wid, code) => `bil:${code}:${wid}`;
   const base = () => `bil/${B.ph}/`;
@@ -41,7 +43,7 @@ window.BIL = (() => {
       const ref = fs.doc("clubs/"+B.ph); let c = await ref.get();
       if(!c.exists && !c.metadata.fromCache){ await ref.set({phone:B.ph, name:LS.get("bil_name")||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false}); c = await ref.get(); }
       B.shop = c.exists ? c.data().name||"" : "";
-      if(!B.admin && !(c.exists && c.data().on===true)){ B.mode = "wait"; ref.onSnapshot(s=>{ if(s.exists && s.data().on===true && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
+      if(!B.admin && !(c.exists && c.data().on===true)){ B.mode = "wait"; ref.onSnapshot(META, s=>{ if(s.exists && s.data().on===true && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
     }catch(e){ B.mode = /permission-denied/.test(e.code||"") ? "rules" : "offline"; return; }
     B.mode = "owner";
   };
@@ -58,7 +60,7 @@ window.BIL = (() => {
     }catch(e){ if(/already-in-use/.test(e.code||"")) return false; authErr(e); throw {code:"unavailable"}; }
   };
   /* Бош админ */
-  B.clubs = (n,e) => fs.collection("clubs").onSnapshot(n, e);
+  B.clubs = (n,e) => fs.collection("clubs").onSnapshot(META, n, e);
   B.setClub = (ph, on) => fs.doc("clubs/"+ph).set({on}, {merge:true}).catch(err);
   B.resetPw = async ph => { try{ await fs.doc("vers/"+ph).set({v: Math.max(0, await ver0(ph)) + 1}); }catch(e){ err(e); } };
   /* Ишчи код билан киради */
@@ -66,7 +68,7 @@ window.BIL = (() => {
     try{ const r = await auth.signInWithEmailAndPassword(mail(B.ph,B.wid,B.info.n), pass(B.wid,code)); B.uid = r.user.uid; B.mode = "worker"; return true; }
     catch(e){ const c = String(e.code||""); if(/network/.test(c)) throw {code:"unavailable"}; if(/too-many/.test(c)) throw {many:true}; return false; }
   };
-  B.club = (n,e) => fs.doc(base()+"pub/club").onSnapshot(n, e);
+  B.club = (n,e) => fs.doc(base()+"pub/club").onSnapshot(META, n, e);
   B.logout = async () => { try{ await auth.signOut(); }catch(e){} };
   B.forget = () => LS.set(KEY, null);
   B.link = wid => location.origin + location.pathname + `#i=${B.ph}.${wid}`;
@@ -89,11 +91,11 @@ window.BIL = (() => {
   };
   B.fire = async (wid, old) => { const b = fs.batch(); if(old.uid) b.delete(fs.doc(base()+"members/"+old.uid)); b.delete(fs.doc(base()+"pub/"+wid)); b.set(fs.doc(base()+"staff/"+wid), {off:Date.now()}, {merge:true}); try{ await b.commit(); }catch(e){ err(e); } };
 
-  const q = r => ({ where:(f,o,v)=>q(r.where(f,o,v)), onSnapshot:(n,e)=>r.onSnapshot(n, x=>{ try{ err(x); }catch(y){ e && e(y); } }) });
+  const q = r => ({ where:(f,o,v)=>q(r.where(f,o,v)), onSnapshot:(n,e)=>r.onSnapshot(META, n, x=>{ try{ err(x); }catch(y){ e && e(y); } }) });
   B.db = {
     collection(p){
       /* Ишчи ходимлар рўйхатини эмас, фақат ўзини кўради */
-      if(p==="staff" && B.mode==="worker") return { onSnapshot:(n,e)=>fs.doc(base()+"staff/"+B.wid).onSnapshot(s=>n({docs:s.exists?[s]:[], size:s.exists?1:0, metadata:s.metadata}), x=>{ try{ err(x); }catch(y){ e && e(y); } }) };
+      if(p==="staff" && B.mode==="worker") return { onSnapshot:(n,e)=>fs.doc(base()+"staff/"+B.wid).onSnapshot(META, s=>n({docs:s.exists?[s]:[], size:s.exists?1:0, metadata:s.metadata}), x=>{ try{ err(x); }catch(y){ e && e(y); } }) };
       return q(fs.collection(base()+p));
     },
     doc(p){ const r = fs.doc(base()+p); return { get:()=>r.get().catch(err), set:d=>r.set(d).catch(err), merge:d=>r.set(d,{merge:true}).catch(err), update:d=>r.set(d,{merge:true}).catch(err), delete:()=>r.delete().catch(err) }; }

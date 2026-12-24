@@ -7,7 +7,7 @@ public class MainActivity extends Activity {
   static String link(Intent i){
     Uri u=i==null?null:i.getData();if(u==null)return null;
     String s=u.toString(),k=null;
-    if(s.startsWith("bhbilyard://"))k=s.substring(12).replaceAll("/+$","");
+    if(s.startsWith("bhbilyard://"))k=s.substring(12).replaceFirst("^w/","").replaceAll("/+$","");
     else if(s.startsWith(SITE)&&s.contains("#i="))k=s.substring(s.indexOf("#i=")+3);
     return k!=null&&k.matches("\\d{8,15}\\.[a-z0-9]{6,40}")?k:null;
   }
@@ -43,7 +43,7 @@ public class MainActivity extends Activity {
     cb.onReceiveValue(o);cb=null;}
   @Override public boolean onKeyDown(int k,KeyEvent e){
     if(k!=KeyEvent.KEYCODE_BACK)return super.onKeyDown(k,e);
-    w.evaluateJavascript("window.bhBack?bhBack():false",v->{if("true".equals(v))return;if(w.canGoBack()&&!failed)w.goBack();else moveTaskToBack(true);});return true;}
+    w.evaluateJavascript("window.bhBack?bhBack():false",v->{if("true".equals(v))return;if("\"home\"".equals(v))moveTaskToBack(true);else if(w.canGoBack()&&!failed)w.goBack();else moveTaskToBack(true);});return true;}
   @Override protected void onResume(){super.onResume();w.onResume();if(failed)go(null);}
   @Override protected void onDestroy(){w.destroy();super.onDestroy();}
   static final String OFF="<meta name=viewport content='width=device-width'><body style='font:17px sans-serif;margin:0;min-height:100vh;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;box-sizing:border-box;background:#0A6E5C;color:#fff'><b style='font-size:22px'>BH Бильярд</b><span>Интернет йўқ. Уланиб, қайта уриниб кўринг.</span><span>Нет интернета. Подключитесь и попробуйте снова.</span><span>Интернет нест. Пайваст шуда, боз кӯшиш кунед.</span><a href='"+SITE+"' style='background:#fff;color:#0A4A3C;border-radius:16px;padding:15px;font-weight:700;text-decoration:none'>↻</a>";

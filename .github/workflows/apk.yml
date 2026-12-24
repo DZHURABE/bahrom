@@ -27,7 +27,7 @@ jobs:
           target: google_apis
           arch: x86_64
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: bash android/test.sh
+          script: bash android/test.sh; bash android/camtest.sh
       - name: Натижани алоҳида шохга қўйиш (имзосиз)
         run: |
           cd android/out && mkdir -p up && cp unsigned.apk apksigner.jar up/ && cp -r shots/* up/ 2>/dev/null || true

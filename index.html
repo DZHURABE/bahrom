@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
-<meta name="build" content="261224215545">
+<meta name="build" content="261224221105">
 <meta name="theme-color" content="#0F9D7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,8 +15,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=261224215545"></script>
-<script src="db.js?v=261224215545"></script>
+<script src="config.js?v=261224221105"></script>
+<script src="db.js?v=261224221105"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
 <script>try{var t=localStorage.getItem("bilyard_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -151,7 +151,7 @@ main{padding-bottom:110px!important}
 .seg3,.aseg{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:16px;background:var(--bg2)}.seg3 button{background:none;border-radius:12px;padding:8px 4px;font-size:13px;line-height:1.2;color:var(--dim)}.seg3 [aria-pressed=true]{background:var(--acc);color:var(--on)}
 /* report */
 .chips{gap:7px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}.chips button{min-height:38px;padding:6px 14px;font-size:13px;border:1px solid var(--line);border-radius:999px;background:var(--card)}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.big{font-size:32px;font-weight:700}.dl b{font-size:15px}.sq{min-height:82px;padding:12px;gap:6px}.sq span{font-size:12.5px}.sq b{font-size:16px;font-weight:600}.nums4{gap:8px}
+.big{font-size:32px;font-weight:700}.dl b{font-size:15px}.sq{min-height:82px;padding:12px;gap:6px}.sq span{font-size:12.5px}.sq b{font-size:16px;font-weight:600}.nums4{gap:8px}@media(max-width:619px){.nums4>.sq:last-child:nth-child(odd){grid-column:1/-1}}
 .bars button{min-height:160px;font-size:12.5px;border-radius:14px}.bars span{font-size:12px}.bars i{background:var(--dim);border-radius:8px 8px 3px 3px}.bars .up i{background:var(--acc)}.bars .dn i{background:#D8442F}.bars [aria-pressed=true]{background:var(--card2)}
 .pair .seg{border-radius:14px;font-size:13.5px}.seg[aria-pressed=true]{background:var(--acc);color:var(--on)}
 .bar,.two2,.go2{height:10px;border-radius:999px;background:var(--bg2)}.bar i,.two2 i,.go2 i{border-radius:999px}.ln .bar i,.bar i{background:var(--acc)}.two2{background:#F3B04A}.two2 i{background:var(--acc)}.cb::before{background:var(--acc)}.co::before{background:#F3B04A}.kv>div{padding-block:9px}
@@ -614,7 +614,6 @@ const PER=()=>[['week',tr('7 кун')],['month',tr('Бу ой')],['last',tr('Ў�
 const sq=L=>L.map(x=>`<div class="sq"><span>${x[0]}</span><b class="${x[2]||''}">${x[1]}</b></div>`).join('');
 const kv=L=>`<div class="kv">${L.map(x=>`<div><span>${x[0]}</span><b class="${x[2]||''}">${x[1]}</b></div>`).join('')}</div>`;
 const pl=r=>[r.net<0?tr('Зарар'):tr('Фойда'),som(Math.abs(r.net)),r.net<0?'neg':'pos'];
-const waste=r=>[...(r.gn?[[tr('Ўйинлар орасида кетди'),fm('{0}, ўртача {1}',hm(r.gap),hm(r.gap/r.gn))],[tr('Энг узун танаффус'),hm(r.gmax)]]:[]),...(r.lost>=1?[[tr('Бўш вақтда йўқотилди (тахминан)'),som(Math.round(r.lost)),'neg']]:[])];
 /* Олдинги давр: солиштириш учун */
 function prevOf(from,to){const n=Math.round((at(to,12)-at(from,12))/864e5)+1;if(from===to)return [add(from,-1),add(from,-1),from===today()?'кеча шу вақтга нисбатан':'олдинги кунга нисбатан'];
  if(S.per==='month'&&from===range()[0]&&to===range()[1]){const e=add(from,-1),f=e.slice(0,7)+'-01',x=add(f,n-1);return [f,x>e?e:x,'ўтган ойнинг шу кунларига нисбатан']}
@@ -633,7 +632,7 @@ function drawReport(){
  const rows=compute(from,to).filter(x=>!S.hall||x.hall===S.hall),c=tot(rows),p=pl(c),many=!S.hall&&halls().length>1;
  /* Кўтарилди ёки тушди */
  const [pf,pt,plab]=prevOf(from,to),was=inc(pf,pt,one&&from===td?Date.now()-24*H:0),had=all.some(g=>bday(g.a)<from),df=c.inc-was;
- const delta=!had?`<p class="dim">${tr('Солиштириш учун олдинги маълумот йўқ.')}</p>`:!df?`<p><b>${tr('Ўзгармади')}</b>, ${tr(plab)}</p>`:`<p class="dl ${df>0?'up':'dn'}"><b>${df>0?'▲':'▼'} ${fm(df>0?'{0} кўпроқ':'{0} камроқ',som(Math.abs(df)))}${was?` (${Math.round(Math.abs(df)/was*100)}%)`:''}</b><br><span>${tr(plab)}</span></p>`;
+ const delta=!had?'':!df?`<p><b>${tr('Ўзгармади')}</b>, ${tr(plab)}</p>`:`<p class="dl ${df>0?'up':'dn'}"><b>${df>0?'▲':'▼'} ${fm(df>0?'{0} кўпроқ':'{0} камроқ',som(Math.abs(df)))}${was?` (${Math.round(Math.abs(df)/was*100)}%)`:''}</b><br><span>${tr(plab)}</span></p>`;
  /* Ким ишлади */
  const P={},who1=(id,n)=>P[id||n]??={n,g:0,sum:0,sh:[],add:0,on:0},G=all.filter(g=>{const d=bday(g.a);return d>=from&&d<=to}).sort((a,b)=>b.a-a.a);
  for(const x of shifts())if((!S.hall||x.hall===S.hall)&&bday(x.a)>=from&&bday(x.a)<=to)who1(x.wid,x.w).sh.push([x.a,x.b]);
@@ -644,7 +643,7 @@ function drawReport(){
  const name=one?dl(from)+(from===td?', '+tr('бугун'):from===add(td,-1)?', '+tr('кеча'):''):dl(from)+' – '+dl(to);
  const T1=rows.sort((a,b)=>b.inc-a.inc||b.play-a.play);
  $('rep').innerHTML=`<div class="card"><h2>${tr(byM?'Ойлик тушум':'Кунлик тушум')}</h2><div class="bars" id="bars" data-k="${key}">${B.map((b,i)=>`<button data-do="day" data-id="${b.f}" aria-pressed="${b===sel}" aria-label="${byM?b.l:dl(b.f)}: ${som(V[i])}" class="${V[i]>pv[i]?'up':V[i]<pv[i]?'dn':''}"><span>${V[i]?short(V[i]):''}</span><i style="height:${V[i]?Math.max(4,V[i]/mx*110):3}px"></i><b>${b.l}</b></button>`).join('')}</div><div class="row small"><span class="lg1 up">▲ ${tr('Кўпайди')}</span><span class="lg1 dn">▼ ${tr('Камайди')}</span><span class="dim">${tr(byM?'Ойни босинг, ўша ойнинг ҳисоби чиқади.':'Кунни босинг, ўша куннинг ҳисоби чиқади.')}</span></div><div class="pair"><button class="seg" data-do="day" data-id="${sel?sel.f:B.at(-1).f}" aria-pressed="${!!sel}">${tr(byM?'Битта ой':'Битта кун')}</button><button class="seg" data-do="day" data-id="" aria-pressed="${!sel}">${tr('Ҳаммаси')}</button></div></div>
- <div class="card"><div><h2>${name}</h2><p class="dim" style="margin-top:8px">${tr('Тушум')}</p><p class="big">${som(c.inc)}</p>${delta}</div></div><div class="nums4">${sq([[p[0],som(Math.abs(Math.round(c.net))),p[2]],[tr('Харажат'),som(Math.round(c.exp))],[tr('Ўйинлар сони'),G.length],[tr('Ўйнади'),hm(c.play)],[tr('Бўш турди'),hm(c.idle)],...waste(c)])}</div>
+ <div class="card"><div><h2>${name}</h2><p class="dim" style="margin-top:8px">${tr('Тушум')}</p><p class="big">${som(c.inc)}</p>${delta}</div></div><div class="nums4">${sq([[p[0],som(Math.abs(Math.round(c.net))),p[2]],[tr('Харажат'),som(Math.round(c.exp))],[tr('Ўйинлар сони'),G.length],[tr('Ўйнади'),hm(c.play)],[tr('Бўш турди'),hm(c.idle)]])}</div>
  <div class="v"><h2>${tr('Ким ишлади')}</h2><div class="card">${W1.map(x=>`<div class="ln"><div class="row"><b>${E(x.n)}</b><b>${som(x.sum)}</b></div><div class="bar"><i style="width:${x.sum/wm*100}%"></i></div><p class="small dim">${[one&&x.sh.length?x.sh.map(q=>(x.on&&q===x.sh.at(-1)?fm('{0} дан',tm(q[0])):tm(q[0])+'–'+tm(q[1]))).join(', '):x.sh.length?fm('{0} та смена',x.sh.length):'',x.sh.length?hm(x.sh.reduce((a,q)=>a+q[1]-q[0],0)):'',fm('{0} та ўйин',x.g),x.on?tr('ҳозир ишлаяпти'):''].filter(Boolean).join(', ')}</p>${x.add?`<p class="small pos"><b>${tr('Қўшимча пул')}: ${som(x.add)}</b></p>`:''}</div>`).join('')||`<p class="dim">${tr('Ҳеч ким сменага чиқмаган.')}</p>`}</div></div>
  <div class="v"><h2>${tr('Столлар')}</h2><div class="card">${T1.map(x=>{const t=table(x.id),q=x.play+x.idle,z=q?x.play/q*100:0;return `<div class="ln"><div class="row"><b>${E(tn(x.name))}${t?vip(t):''}${many?` <span class="dim small">${E(hall(x.hall)?.name)}</span>`:''}</b><b>${som(x.inc)}</b></div>${q?`<div class="two2"><i style="width:${z}%"></i></div><div class="row small"><span class="cb">${tr('ўйнади')} ${hm(x.play)}</span><span class="co">${tr('бўш')} ${hm(x.idle)}</span></div>`:''}<p class="small dim">${tr('Харажат')} ${som(Math.round(x.exp))}, <span class="${pl(x)[2]}">${pl(x)[0].toLowerCase()} ${som(Math.abs(Math.round(x.net)))}</span></p></div>`}).join('')||`<p class="dim">${tr('Маълумот йўқ.')}</p>`}</div></div>
  <div class="v"><h2>${tr('Барча ўйинлар')}</h2><div class="card">${G.length?kv(G.slice(0,S.more).map(g=>[`${E(tn(table(g.t).name))}, ${E(g.w)}<br><span class="small dim">${one?tm(g.a):when(g.a)}–${tm(g.b)}, ${hm(g.b-g.a)}${+g.ex?'<br><span class="exg">'+exTxt(g.d,g.ex)+'</span>':''}${(g.it||[]).map(x=>', '+E(x.n)+' × '+(+x.q)).join('')}${g.ed?tr(', админ тузатган'):''}</span>`,`${som(val1(g))}<br><button class="link" data-do="game" data-id="${E(g.id)}">${tr('Тузатиш')}</button>`])):`<p class="dim">${tr('Бу кунларда ўйин йўқ.')}</p>`}${G.length>S.more?`<button data-do="more">${tr('Яна кўрсатиш')}</button>`:''}</div></div>`;

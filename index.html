@@ -580,7 +580,7 @@ const slow=p=>{let t;return Promise.race([p,new Promise((_,no)=>{t=setTimeout(()
 const save=f=>{const r=q.then(()=>slow(f()));q=r.catch(()=>{});return r};
 const set=(p,o)=>save(()=>db.doc(p).set(o)),upd=(p,o)=>save(()=>db.doc(p).update(o));
 const merge=(p,base,o)=>save(()=>db.doc(p).merge({...base,...o}));
-const rec=async(k,id,x)=>{const d=today();if(me&&!idx){await set('rec/'+me,{on:1});idx=true}await merge((me?'rec/'+me+'/d/':'recx/')+d,{m:d.slice(0,7),d},{[k]:{[id]:x}})};
+const rec=async(k,id,x)=>{const d=today();if(me&&!idx){await set('rec/'+me,{on:1});idx=true}await merge('rec/'+me+'/d/'+d,{m:d.slice(0,7),d},{[k]:{[id]:x}})};
 const fix=(x,k,v)=>upd(x.path,{[k]:{[x.id]:v}});
 const why=e=>e?.say?e.say:e?.code==='quota_exceeded'||e?.code==='quota_or_state'?tr('Сайтда жой тўлди. Админга айтинг.'):e?.code==='invalid_argument'||e?.code==='not_granted'?tr('Сизга ёзиш рухсати берилмаган. Админга айтинг.'):tr('Сақланмади. Интернетни текшириб, яна босинг.');
 
@@ -672,13 +672,13 @@ let timer,min='',subs={};
 let bad=0;
 const net=()=>{const e=$('net');if(!e)return;const off=!navigator.onLine;e.className=off?'off':bad?'try':'';e.textContent=tr(off?'Интернет йўқ':bad?'Уланмоқда…':'Онлайн')};
 /* Алоқа узилса, ўзи қайта уланади */
-function watch(make,cb){let un=null,stop=false,t=2000,down=false;const up=()=>{if(down){down=false;bad--;net()}};
- const go=()=>{if(stop)return;un=make().onSnapshot(s=>{if(!s.metadata.fromCache){t=2000;up()}cb(s)},e=>{if(stop)return;if(e?.code==='invalid_argument'){if(BIL.mode==='worker'){fired();return}if(BIL.mode==='owner'){BIL.mode=BIL.admin?'rules':'wait';lk='';draw();return}}if(!down){down=true;bad++;net()}clearTimeout(timer);setTimeout(go,t);t=Math.min(t*2,60000)})};go();
+function watch(make,cb){let un=null,stop=false,t=2000,down=false,no=0;const up=()=>{if(down){down=false;bad--;net()}};
+ const go=()=>{if(stop)return;un=make().onSnapshot(s=>{if(!s.metadata.fromCache){t=2000;no=0;up()}cb(s)},e=>{if(stop)return;if(e?.code==='invalid_argument'){if(BIL.mode==='worker'){fired();return}if(BIL.mode==='owner'&&++no>=3){BIL.mode=BIL.admin?'rules':'wait';lk='';draw();return}}if(!down){down=true;bad++;net()}clearTimeout(timer);setTimeout(go,t);t=Math.min(t*2,60000)})};go();
  return()=>{stop=true;up();un?.()}}
 addEventListener('online',()=>{net();draw()});addEventListener('offline',net);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db){subLog();if(!S.dlg)draw()}});
 const got=(k,s)=>{D[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache||s.size)ready.add(k);if(!s.metadata.fromCache&&k==='halls'){clearTimeout(timer);if(say.net){say.net=0;say('')}}draw()};
 function follow(base){subs[base]?.();const from=min;subs[base]=watch(()=>db.collection(base).where('m','>=',from),s=>{LOG[base]=s.docs.map(d=>({...d.data(),id:d.id}));draw()})}
-function subLog(){if(!db)return;if(!owner){const m=add(today(),-1).slice(0,7);if(min!==m){min=m;follow(me?'rec/'+me+'/d':'recx')}return}const m=[range()[0],add(today(),-62)].sort()[0].slice(0,7);if(min&&m>=min)return;min=m;for(const b of new Set(['recx',...Object.keys(subs)]))follow(b)}
+function subLog(){if(!db)return;if(!owner){const m=add(today(),-1).slice(0,7);if(min!==m){min=m;follow('rec/'+me+'/d')}return}const m=[range()[0],add(today(),-62)].sort()[0].slice(0,7);if(min&&m>=min)return;min=m;for(const b of Object.keys(subs))follow(b)}
 let going=false;
 async function fired(){if(going)return;going=true;await BIL.logout();BIL.mode='gone';ses=null;lk='';draw()}
 function run0(){db=BIL.db;pics={upload:BIL.upload};owner=BIL.mode==='owner';me=BIL.uid;ses=owner?{role:'a'}:{role:'w',id:BIL.wid};

@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Рақам эгаси. Админ паролни тикласа (v ошса), эски парол ишламай қолади.
+    function isOwner(phone) {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/vers/$(phone))
+        && request.auth.token.email == phone + '_' + string(get(/databases/$(database)/documents/vers/$(phone)).data.v) + '@bh-bilyard.app';
+    }
+    // Бош админ: фақат шу рақам (db.js ичидаги ADMIN билан бир хил бўлсин).
+    function isAdmin() {
+      return isOwner('992939911199');
+    }
+
+    // Парол версияси (парол эмас).
+    match /vers/{phone} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if request.auth != null
+        && request.auth.token.email == phone + '_0@bh-bilyard.app'
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v == 0;
+      allow update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['v'])
+        && request.resource.data.v == resource.data.v + 1;
+      allow delete: if false;
+    }
+
+    // Клублар: эгаси ўзини рўйхатга олади, ёқиш ва ёпиш фақат админда.
+    match /clubs/{phone} {
+      allow read: if isOwner(phone) || isAdmin();
+      allow create: if isOwner(phone)
+        && request.resource.data.on == false
+        && request.resource.data.at == request.time;
+      allow update, delete: if isAdmin();
+    }
+
+    function bilOn(phone) {
+      return phone == '992939911199'
+          || get(/databases/$(database)/documents/clubs/$(phone)).data.on == true;
+    }
+    function bilBoss(phone) {
+      return isOwner(phone) && bilOn(phone);
+    }
+    // Ишчи: клуб эгаси қўшган ва бўшатмаган кириш.
+    function bilMember(phone) {
+      return /databases/$(database)/documents/bil/$(phone)/members/$(request.auth.uid);
+    }
+    function bilWorker(phone) {
+      return request.auth != null && exists(bilMember(phone)) && bilOn(phone);
+    }
+    // Эски ёзувлар ўзгармайди ва ўчмайди, фақат янгиси қўшилади.
+    function onlyAdds(field) {
+      let d = request.resource.data.get(field, {}).diff(resource.data.get(field, {}));
+      return d.changedKeys().size() == 0 && d.removedKeys().size() == 0;
+    }
+    match /bil/{phone} {
+      // Кириш экрани учун: ишчи исми ва код версияси, клуб номи. Рўйхатини ҳеч ким ололмайди.
+      match /pub/{id} {
+        allow get: if true;
+        allow list: if false;
+        allow write: if bilBoss(phone);
+      }
+      match /members/{uid} {
+        allow read, write: if bilBoss(phone);
+      }
+      match /staff/{id} {
+        allow get: if bilBoss(phone) || (bilWorker(phone) && get(bilMember(phone)).data.wid == id);
+        allow list: if bilBoss(phone);
+        allow write: if bilBoss(phone);
+      }
+      match /halls/{id} {
+        allow read: if bilBoss(phone) || bilWorker(phone);
+        allow write: if bilBoss(phone);
+      }
+      match /tables/{id} {
+        allow read: if bilBoss(phone) || bilWorker(phone);
+        allow write: if bilBoss(phone);
+      }
+      match /goods/{id} {
+        allow read: if bilBoss(phone) || bilWorker(phone);
+        allow write: if bilBoss(phone);
+      }
+      // Ҳозирги ўйинлар ва очиқ смена. Ишчи бошланган ўйиннинг вақти ва нархини ўзгартира олмайди.
+      match /live/{id} {
+        allow read: if bilBoss(phone) || bilWorker(phone);
+        allow write: if bilBoss(phone);
+        allow create: if bilWorker(phone);
+        allow update: if bilWorker(phone)
+          && (resource.data.get('run', null) == null || request.resource.data.get('run', null) == null
+              || (request.resource.data.run.id == resource.data.run.id
+                  && request.resource.data.run.a == resource.data.run.a
+                  && request.resource.data.run.r == resource.data.run.r));
+      }
+      // Фақат админ: меъёр ва харажатлар.
+      match /norm/{id}  { allow read: if bilBoss(phone); allow write: if bilBoss(phone); }
+      match /fixed/{id} { allow read: if bilBoss(phone); allow write: if bilBoss(phone); }
+      match /exp/{id}   { allow read: if bilBoss(phone); allow write: if bilBoss(phone); }
+      // Ёпилган ўйинлар ва сменалар. Ишчи фақат ўзиникини кўради ва фақат янги ёзув қўшади.
+      match /rec/{uid} {
+        allow read: if bilBoss(phone);
+        allow write: if bilBoss(phone);
+        allow create, update: if bilWorker(phone) && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['on']);
+        match /d/{day} {
+          allow read: if bilBoss(phone) || (bilWorker(phone) && request.auth.uid == uid);
+          allow write: if bilBoss(phone);
+          allow create: if bilWorker(phone) && request.auth.uid == uid;
+          allow update: if bilWorker(phone) && request.auth.uid == uid
+            && onlyAdds('g') && onlyAdds('s');
+        }
+      }
+      // Тозалик расмлари: ишчи қўшади, лекин алмаштира ва ўчира олмайди.
+      match /pics/{id} {
+        allow get: if bilBoss(phone) || (bilWorker(phone) && resource.data.by == request.auth.uid);
+        allow list: if bilBoss(phone);
+        allow create: if (bilBoss(phone) || bilWorker(phone))
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.d is string && request.resource.data.d.size() < 950000;
+        allow delete: if bilBoss(phone);
+      }
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

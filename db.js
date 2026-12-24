@@ -116,7 +116,14 @@ window.BIL = (() => {
     return BLANK+"#"+id; };
 
   /* Янги версия чиқса, саҳифа ўзи янгиланади */
-  let ver = null; const look = async () => { try{ const r = await fetch("index.html?_u="+Date.now(), {method:"HEAD", cache:"no-store"}); if(!r.ok) return; const v = r.headers.get("etag") || r.headers.get("last-modified"); if(!v) return; if(ver===null) ver = v; else if(v!==ver && !document.querySelector("dialog[open]")) location.reload(); }catch(e){} };
+  /* Ўзи янгиланиш: очиқ саҳифанинг рақами сайтдаги version.json билан солиштирилади */
+  const mine = document.querySelector("meta[name=build]")?.content, SS = k => { try{ return sessionStorage.getItem(k); }catch(e){ return null; } };
+  const busy = () => document.querySelector("dialog[open]") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||"");
+  let next = "";
+  const swap = () => { if(!next || busy()) return; const [v,at] = (SS("bil_try")||"").split("|"); if(v===next && Date.now()-at<6e4) return;
+    try{ sessionStorage.setItem("bil_try", next+"|"+Date.now()); }catch(e){ return; } location.reload(); };
+  const look = async () => { if(document.hidden) return; try{ const r = await fetch("version.json?_u="+Date.now(), {cache:"no-store"}); if(!r.ok) return; const v = String((await r.json()).v||""); next = v && mine && v!==mine ? v : ""; swap(); }catch(e){} };
+  setInterval(swap, 3000);
   look(); setInterval(look, 300000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) look(); });
   return B;
 })();

@@ -1,4 +1,4 @@
-const C = "bh-bilyard-v261225233546";
+const C = "bh-bilyard-v261225234102";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(C).then(c => c.addAll(["./", "db.js", "config.js", "manifest.json", "icon-192.png", "icon-512.png"]).catch(()=>{}))); });
 self.addEventListener("activate", e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith("bh-bilyard") && k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("fetch", e => {

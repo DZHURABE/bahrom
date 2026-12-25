@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
-<meta name="build" content="261225011844">
+<meta name="build" content="261225103110">
 <meta name="theme-color" content="#0F9D7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,8 +15,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=261225011844"></script>
-<script src="db.js?v=261225011844"></script>
+<script src="config.js?v=261225103110"></script>
+<script src="db.js?v=261225103110"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
 <script>try{var t=localStorage.getItem("bilyard_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -562,8 +562,9 @@ function range(){const t=today();if(!['week','month','last','cust'].includes(S.p
 const win=(h,d)=>{const [oh,om]=h.open.split(':').map(Number),[ch,cm]=h.close.split(':').map(Number);if(h.open===h.close)return [+at(d,CUT),+at(add(d,1),CUT)];return [+at(d,oh,om),+(ch*60+cm>oh*60+om?at(d,ch,cm):at(add(d,1),ch,cm))]};
 const limit=h=>(h.warn||30)*6e4;
 const isOpen=h=>{const w=win(h,today()),n=Date.now();return n>=w[0]&&n<w[1]};
-/* Бўш вақт фақат смена ёпилгунча саналади. Смена очиқ бўлса чеклов йўқ */
-const shEnd=(h,t,d,st)=>{const o=shift(h.id);if(o&&bday(o.a)<=d)return Infinity;return Math.max(st,...shifts().filter(x=>x.hall===h.id&&bday(x.a)===d).map(x=>x.b),...games().filter(g=>g.t===t.id&&bday(g.a)===d).map(g=>g.b))};
+/* Бўш вақт фақат смена очиқ пайтда саналади: смена оралиғидан шу столдаги ўйинлар айрилади */
+const idleIn=(t,h,lo,hi,now)=>{const X=run(t),G=[...games().filter(g=>g.t===t.id),...(X?[{a:X.a,b:now}]:[])],o=shift(h.id),born=Math.min(t.at||0,...G.map(g=>g.a));let q=0;
+ for(const x of [...shifts().filter(x=>x.hall===h.id),...(o?[{a:o.a,b:now}]:[])]){const a=Math.max(x.a,lo,born),b=Math.min(x.b,hi,now,t.off||Infinity);if(b<=a)continue;q+=b-a;for(const g of G)q-=Math.max(0,Math.min(g.b,b)-Math.max(g.a,a))}return Math.max(0,q)};
 /* Ҳақиқий пул: ишчи смена ёпганда топширгани. Дастур ҳисобидан фарқи ўша куннинг тушумига қўшилади */
 const extra=(f,t,h,till)=>{let q=0;for(const x of shifts()){const d=bday(x.a),m=(+x.cash||0)+(+x.card||0);if(!m||d<f||d>t||(h&&x.hall!==h)||(till&&x.b>till))continue;q+=m-ents().reduce((a,g)=>g.sh===x.id?a+(g.sum||0)+(g.bar||0):a,0)}return q};
 const real=(c,f,t,h)=>{const q=extra(f,t,h);c.inc+=q;c.net+=q;return c};
@@ -581,21 +582,18 @@ function compute(from,to,now=Date.now()){
  for(const b of bonuses())if(b.add&&b.d>=from&&b.d<=to)put({h:b.h},b.add,b.d);
  for(const d of days){const a=d.split('-'),dim=new Date(+a[0],+a[1],0).getDate();
   for(const f of D.fixed)if(f.from<=d&&(!f.to||f.to>=d))put(f,f.sum/dim,d);
-  for(const t of D.tables){const h=hall(t.hall);if(!h||!act(t,d))continue;const [oh,om]=h.open.split(':').map(Number),[ch,cm]=h.close.split(':').map(Number);let o,c;
-   if(h.open===h.close){o=at(d,CUT);c=at(add(d,1),CUT)}else{o=at(d,oh,om);c=ch*60+cm>oh*60+om?at(d,ch,cm):at(add(d,1),ch,cm)}
-   const st=bday(t.at)===d?Math.max(+o,Math.min(t.at,...G.filter(g=>g.t===t.id&&bday(g.a)===d).map(g=>g.a))):+o;
-   R[t.id].open+=Math.max(0,Math.min(+c,now,t.off||Infinity,shEnd(h,t,d,st))-st)}}
+  for(const t of D.tables){const h=hall(t.hall);if(!h||!act(t,d))continue;R[t.id].open+=idleIn(t,h,+at(d,CUT),+at(add(d,1),CUT),now)}}
  /* Ўйинлар орасидаги танаффуслар: бир кун ичида, иш вақтида */
  for(const t of D.tables){const h=hall(t.hall);if(!h)continue;const x=run(t),by={};for(const g of [...G.filter(g=>g.t===t.id),...(x?[{a:x.a,b:now}]:[])]){const d=bday(g.a);if(d>=from&&d<=to)(by[d]??=[]).push(g)}
   for(const d in by){const w=win(h,d),L=by[d].sort((a,b)=>a.a-b.a);let e=L[0].b;for(const g of L.slice(1)){const k=Math.min(g.a,w[1])-Math.max(e,w[0]);if(k>6e4){R[t.id].gap+=k;R[t.id].gn++;R[t.id].gmax=Math.max(R[t.id].gmax,k)}e=Math.max(e,g.b)}}}
- const rows=Object.values(R);for(const r of rows){r.net=r.inc-r.exp;r.idle=Math.max(0,r.open-r.play);r.lost=r.idle/H*(table(r.id)?.rate||0)}
+ const rows=Object.values(R);for(const r of rows){r.net=r.inc-r.exp;r.idle=r.open;r.lost=r.idle/H*(table(r.id)?.rate||0)}
  return rows.filter(r=>r.inc||r.exp||r.play||r.open)}
 const tot=L=>L.reduce((a,r)=>{for(const k of['inc','exp','net','play','idle','n','gap','gn','lost'])a[k]+=r[k];a.gmax=Math.max(a.gmax,r.gmax);return a},{inc:0,exp:0,net:0,play:0,idle:0,n:0,gap:0,gn:0,lost:0,gmax:0});
 const ic=()=>'';
 const vip=t=>t.vip?' <span class="vip">VIP</span>':'';
 
-const freeFrom=(t,h)=>{const [a,b]=h.open.split(':').map(Number),o=+at(today(),a,b),x=live(t.id)?.last||t.at;return o<=Date.now()?Math.max(x,o):x};
-const since=(t,h)=>{const s=shift(h.id);return W()&&s&&mine(s)?Math.max(freeFrom(t,h),s.a):freeFrom(t,h)};
+/* Стол бўш турган вақт смена очилгандан ёки охирги ўйин ёпилгандан бошланади */
+const since=(t,h)=>Math.max(live(t.id)?.last||t.at,shift(h.id)?.a||0);
 /* «1 соатга олган эди, 30 дақ қўшилди» */
 const exTxt=(d,x)=>`${fm('{0}га олган эди',hm(d-x))}, <b>${fm('{0} дақ қўшилди',Math.round(x/6e4))}</b>`;
 function drawBoard(){

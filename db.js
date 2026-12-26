@@ -120,6 +120,8 @@ window.BIL = (() => {
     try{ const r = await auth.signInWithEmailAndPassword(mail(B.ph,B.wid,B.info.n), pass(B.wid,code)); B.uid = r.user.uid; B.mode = "worker"; return true; }
     catch(e){ const c = String(e.code||""); if(/network/.test(c)) throw {code:"unavailable"}; if(/too-many/.test(c)) throw {many:true}; return false; }
   };
+  /* Сотилган дона сони: қолдиқ шундан чиқади. live/stock ни ишчи ҳам ёза олади, маҳсулотнинг ўзини фақат админ */
+  B.sold = M => fs.doc(base()+"live/stock").set({s:Object.fromEntries(Object.entries(M).map(([k,n])=>[k, firebase.firestore.FieldValue.increment(n)]))}, {merge:true}).catch(()=>{});
   B.club = (n,e) => fs.doc(base()+"pub/club").onSnapshot(META, n, e);
   B.logout = async () => { SV.set(""); try{ await auth.signOut(); }catch(e){} };
   B.forget = () => LS.set(KEY, null);

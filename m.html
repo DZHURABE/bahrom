@@ -50,4 +50,4 @@ async function send(k){if(busy)return;if(k==='o'&&st.o&&!st.o.st){err=t('wait');
 const fail=x=>{$('ls').innerHTML=`<p class="big">${x}</p>`};
 draw();
 if(!m)fail(t('bad'));else try{fs=firebase.initializeApp(window.FIREBASE_CONFIG).firestore();let sn=0;try{sn=+localStorage.getItem('bh_sent_'+TB)||0}catch{}if(Date.now()-sn<108e5)watch('o');fs.doc(`bil/${PH}/pub/menu`).onSnapshot(s=>{if(!s.exists){if(!s.metadata.fromCache)fail(t('bad'));return}M=s.data();if(M.until&&M.until<Date.now()){M=null;$('bot').hidden=true;fail(t('off'));return}for(const i in C)if(!(M.items||[]).some(g=>g.i===i))delete C[i];draw()},()=>fail(t('net')))}catch{fail(t('net'))}
-</script></body></html>
+</script><script src="bayram.js"></script></body></html>

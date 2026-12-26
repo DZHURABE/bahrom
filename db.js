@@ -62,7 +62,7 @@ window.BIL = (() => {
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
       if(!B.admin){ ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
       /* Бош админ клубининг алоҳида рақами: маълумот жойида туради, фақат кириш бошқа рақамдан */
-      if(!B.admin && cd.to===ADMIN){ B.mgr = true; B.tel = B.own; B.ph = B.cc = ADMIN; B.until = null; }
+      if(!B.admin && cd.to===ADMIN){ B.mgr = true; B.tel = B.own; B.ph = B.cc = ADMIN; }
     }catch(e){ B.mode = /permission-denied/.test(e.code||"") ? "rules" : "offline"; return; }
     B.mode = "owner";
   };

@@ -34,29 +34,17 @@ service cloud.firestore {
         && request.resource.data.on == false
         && request.resource.data.at == request.time;
       allow update, delete: if isAdmin();
-      // Ижарачи бош админ берган код билан ўзи очади: муддат ва тур коддагидан бошқача бўлолмайди.
-      allow update: if isOwner(phone)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['on', 'until', 'kind', 'name', 'code'])
-        && request.resource.data.on == true
-        && request.resource.data.code is string
-        && request.resource.data.code.matches('[0-9]{8}')
-        && codeOf(phone, request.resource.data.code).used == false
-        && request.resource.data.get('until', null) == codeOf(phone, request.resource.data.code).get('until', null)
-        && request.resource.data.kind == codeOf(phone, request.resource.data.code).kind
-        && getAfter(/databases/$(database)/documents/codes/$(phone + '_' + request.resource.data.code)).data.used == true;
     }
 
-    // Ижара кодлари: фақат бош админ беради. Ижарачи фақат ўз рақамига берилган кодни, бир марта ишлатади.
-    function codeOf(phone, code) {
-      return get(/databases/$(database)/documents/codes/$(phone + '_' + code)).data;
-    }
-    match /codes/{id} {
-      allow read, write: if isAdmin();
-      allow get: if isOwner(resource.data.ph);
-      allow update: if isOwner(resource.data.ph)
-        && resource.data.used == false
-        && request.resource.data.used == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
+    // Ишчи рақам ва парол билан киради: рақам қайси жойники экани шу ерда.
+    match /who/{tel} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if bilBoss(request.resource.data.ph)
+        && request.resource.data.keys().hasOnly(['ph', 'wid']);
+      allow update: if bilBoss(resource.data.ph) && bilBoss(request.resource.data.ph)
+        && request.resource.data.keys().hasOnly(['ph', 'wid']);
+      allow delete: if bilBoss(resource.data.ph);
     }
 
     // Муддати тугаган ижарачининг маълумоти ўчмайди, лекин очилмайди.
@@ -119,6 +107,27 @@ service cloud.firestore {
               || (request.resource.data.run.id == resource.data.run.id
                   && request.resource.data.run.a == resource.data.run.a
                   && request.resource.data.run.r == resource.data.run.r));
+      }
+      // Мижоз QR орқали официант чақиради ёки буюртма юборади. Битта кабинадан бир вақтда битта чақирув ва битта буюртма.
+      // Нарх ва пул бу ерда йўқ: ҳисобга фақат ишчи қабул қилганда қўшилади. Ошхона админи ўчириб қўя олади (pub/menu).
+      function askOk() {
+        let d = request.resource.data;
+        let m = get(/databases/$(database)/documents/bil/$(phone)/pub/menu).data;
+        return bilOn(phone)
+          && d.keys().hasOnly(['t', 'k', 'it', 'pp', 'at', 'st'])
+          && d.st == 0 && d.at == request.time
+          && d.t is string && d.t.size() < 60
+          && exists(/databases/$(database)/documents/bil/$(phone)/tables/$(d.t))
+          && ((d.k == 'c' && m.call == true)
+              || (d.k == 'o' && m.order == true && d.it is string && d.it.size() > 0 && d.it.size() < 2500
+                  && d.pp is int && d.pp > 0 && d.pp < 100));
+      }
+      match /ask/{id} {
+        allow get: if true;
+        allow list, delete: if bilBoss(phone) || bilWorker(phone);
+        allow create: if askOk() && id == request.resource.data.t + '_' + request.resource.data.k;
+        allow update: if bilBoss(phone) || bilWorker(phone)
+          || (resource.data.st != 0 && askOk() && id == request.resource.data.t + '_' + request.resource.data.k);
       }
       // Фақат админ: меъёр ва харажатлар.
       match /norm/{id}  { allow read: if bilBoss(phone); allow write: if bilBoss(phone); }

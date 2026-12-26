@@ -29,12 +29,13 @@ window.BIL = (() => {
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }
     if(!window.firebase){ B.mode = "offline"; return; }
-    const w = LS.get(KEY);
+    let w = LS.get(KEY);
     const app = w ? firebase.initializeApp(window.FIREBASE_CONFIG, "bilw") : firebase.initializeApp(window.FIREBASE_CONFIG);
     auth = app.auth(); fs = app.firestore();
     fs.settings({ ignoreUndefinedProperties:true, merge:true });
     try{ await fs.enablePersistence({synchronizeTabs:true}); }catch(e){}
     const u = await firstUser(auth);
+    if(w && w.p && !u){ LS.set(KEY, null); location.reload(); return; }
     if(w){
       B.ph = w.ph; B.wid = w.wid; B.cc = w.ph;
       try{ const s = await fs.doc(base()+"pub/"+B.wid).get(); B.info = s.exists ? s.data() : null; if(!s.exists){ B.mode = s.metadata.fromCache ? "offline" : "gone"; return; } }
@@ -68,25 +69,31 @@ window.BIL = (() => {
       return true;
     }catch(e){ if(/already-in-use/.test(e.code||"")) return false; authErr(e); throw {code:"unavailable"}; }
   };
-  /* Ижарачи: рақамига берилган 8 хонали код билан очади. Муддат ва турни код белгилайди (firestore.rules текширади) */
-  B.activate = async code => {
-    const id = "codes/"+B.ph+"_"+code; let c;
-    try{ const s = await fs.doc(id).get(); c = s.exists ? s.data() : null; }catch(e){ if(/permission-denied/.test(e.code||"")) return false; throw {code:"unavailable"}; }
-    if(!c || c.used) return false;
-    const b = fs.batch(), n = B.shop||c.name||"";
-    b.set(fs.doc("clubs/"+B.ph), {on:true, until:c.until||null, kind:c.kind, name:n, code}, {merge:true});
-    b.set(fs.doc(id), {used:true}, {merge:true});
-    try{ await b.commit(); return true; }catch(e){ if(/permission-denied/.test(e.code||"")) return false; throw {code:"unavailable"}; }
-  };
   /* Бош админ */
-  B.codes = (n,e) => fs.collection("codes").onSnapshot(META, n, e);
-  B.newCode = async (ph, o) => { const r = new Uint32Array(1); crypto.getRandomValues(r); const code = String(1e7 + r[0]%9e7); try{ await fs.doc("codes/"+ph+"_"+code).set({ph, kind:o.kind, name:o.name, price:o.price, mon:o.mon, until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null, used:false, at:Date.now(), code}); }catch(e){ err(e); } return code; };
-  B.dropCode = id => fs.doc("codes/"+id).delete().catch(err);
+  /* Ижарачига рақам ва паролни бош админ беради: алоҳида уланишда унинг кириши очилади */
+  const aside = async f => { const app2 = firebase.initializeApp(window.FIREBASE_CONFIG, "bilnew"+Date.now()); try{ await app2.auth().setPersistence("none"); return await f(app2.auth(), app2.firestore()); }finally{ try{ await app2.auth().signOut(); }catch(e){} app2.delete().catch(()=>{}); } };
+  B.setPw = async (ph, pw, name) => { try{ await aside(async (a, f) => {
+      let v = await ver0(ph);
+      if(v<0){ try{ await a.createUserWithEmailAndPassword(omail(ph,0), pw); }catch(e){ if(!/already-in-use/.test(e.code||"")) throw e; await a.signInWithEmailAndPassword(omail(ph,0), pw); } await f.doc("vers/"+ph).set({v:0}); }
+      else for(let k=0;;k++){ v++; let ok = true; try{ await a.createUserWithEmailAndPassword(omail(ph,v), pw); }catch(e){ if(!/already-in-use/.test(e.code||"") || k>20) throw e; ok = false; } await fs.doc("vers/"+ph).set({v}); if(ok) break; }
+      const c = await fs.doc("clubs/"+ph).get(); if(!c.exists) await f.doc("clubs/"+ph).set({phone:ph, name:name||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false});
+    }); }catch(e){ err(e); } };
   B.setRent = (ph, o) => fs.doc("clubs/"+ph).set({...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}, {merge:true}).catch(err);
   B.tms = v => tms(v);
   B.clubs = (n,e) => fs.collection("clubs").onSnapshot(META, n, e);
   B.setClub = (ph, on) => fs.doc("clubs/"+ph).set({on}, {merge:true}).catch(err);
-  B.resetPw = async ph => { try{ await fs.doc("vers/"+ph).set({v: Math.max(0, await ver0(ph)) + 1}); }catch(e){ err(e); } };
+  /* Ишчи рақам ва парол билан киради */
+  B.signWorker = async (ph, pw) => {
+    let w, p; try{ const s = await fs.doc("who/"+ph).get(); w = s.exists ? s.data() : null; if(!w) return false; const x = await fs.doc("bil/"+w.ph+"/pub/"+w.wid).get(); p = x.exists ? x.data() : null; }catch(e){ if(/permission-denied/.test(e.code||"")) return false; throw {code:"unavailable"}; }
+    if(!p) return false;
+    const a = firebase.initializeApp(window.FIREBASE_CONFIG, "bilw");
+    try{ await a.auth().signInWithEmailAndPassword(mail(w.ph,w.wid,p.n), pass(w.wid,pw)); LS.set(KEY, {ph:w.ph, wid:w.wid, p:1}); return true; }catch(e){ await a.delete().catch(()=>{}); authErr(e); return false; }
+  };
+  /* Рақам банд эмаслиги: "" бўш, "old" қоидалар эски, "busy" бошқа жойники */
+  B.telFree = async (tel, wid) => { try{ const s = await fs.doc("who/"+tel).get(); return s.exists && (s.data().ph!==B.ph || s.data().wid!==wid) ? "busy" : ""; }catch(e){ return /permission-denied/.test(e.code||"") ? "old" : "net"; } };
+  B.setTel = async (tel, wid, old) => { if(old && old!==tel) await fs.doc("who/"+old).delete().catch(()=>{}); if(tel) await fs.doc("who/"+tel).set({ph:B.ph, wid}).catch(err); };
+  B.oldRules = async () => { try{ await fs.doc("who/0").get(); return false; }catch(e){ return /permission-denied/.test(e.code||""); } };
+  B.asks = (n,e) => fs.collection(base()+"ask").onSnapshot(META, n, e);
   /* Ишчи код билан киради */
   B.login = async code => {
     try{ const r = await auth.signInWithEmailAndPassword(mail(B.ph,B.wid,B.info.n), pass(B.wid,code)); B.uid = r.user.uid; B.mode = "worker"; return true; }
@@ -113,7 +120,7 @@ window.BIL = (() => {
     b.set(fs.doc(base()+"staff/"+wid), {...data, uid:uid||"", n}, {merge:true});
     try{ await b.commit(); }catch(e){ err(e); }
   };
-  B.fire = async (wid, old) => { const b = fs.batch(); if(old.uid) b.delete(fs.doc(base()+"members/"+old.uid)); b.delete(fs.doc(base()+"pub/"+wid)); b.set(fs.doc(base()+"staff/"+wid), {off:Date.now()}, {merge:true}); try{ await b.commit(); }catch(e){ err(e); } };
+  B.fire = async (wid, old) => { const b = fs.batch(); if(old.uid) b.delete(fs.doc(base()+"members/"+old.uid)); b.delete(fs.doc(base()+"pub/"+wid)); b.set(fs.doc(base()+"staff/"+wid), {off:Date.now()}, {merge:true}); if(old.tel) fs.doc("who/"+old.tel).delete().catch(()=>{}); try{ await b.commit(); }catch(e){ err(e); } };
 
   const q = r => ({ where:(f,o,v)=>q(r.where(f,o,v)), onSnapshot:(n,e)=>r.onSnapshot(META, n, x=>{ try{ err(x); }catch(y){ e && e(y); } }) });
   B.db = {
@@ -122,7 +129,7 @@ window.BIL = (() => {
       if(p==="staff" && B.mode==="worker") return { onSnapshot:(n,e)=>fs.doc(base()+"staff/"+B.wid).onSnapshot(META, s=>n({docs:s.exists?[s]:[], size:s.exists?1:0, metadata:s.metadata}), x=>{ try{ err(x); }catch(y){ e && e(y); } }) };
       return q(fs.collection(base()+p));
     },
-    doc(p){ const r = fs.doc(base()+p); return { get:()=>r.get().catch(err), set:d=>r.set(d).catch(err), merge:d=>r.set(d,{merge:true}).catch(err), update:d=>r.set(d,{merge:true}).catch(err), delete:()=>r.delete().catch(err) }; }
+    doc(p){ const r = fs.doc(base()+p); return { get:()=>r.get().catch(err), snap:()=>({ onSnapshot:(n,e)=>r.onSnapshot(META, n, x=>{ try{ err(x); }catch(y){ e && e(y); } }) }), set:d=>r.set(d).catch(err), merge:d=>r.set(d,{merge:true}).catch(err), update:d=>r.set(d,{merge:true}).catch(err), delete:()=>r.delete().catch(err) }; }
   };
   /* Расмлар базада кичрайтирилган ҳолда туради (Storage пулли тариф талаб қилади) */
   const PIC = {};

@@ -50,7 +50,7 @@ window.BIL = (() => {
       const ref = fs.doc("clubs/"+B.ph); let c = await ref.get();
       if(!c.exists && !c.metadata.fromCache){ await ref.set({phone:B.ph, name:LS.get("bil_name")||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false}); c = await ref.get(); }
       const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = x => x.on===true && (!tms(x.until) || tms(x.until)>Date.now());
-      B.shop = cd.name||""; B.kind = cd.kind||""; B.until = end;
+      B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
       if(!B.admin && !live(cd)){ B.mode = "wait"; B.ended = !!end && end<=Date.now(); ref.onSnapshot(META, s=>{ if(s.exists && live(s.data()) && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
       if(!B.admin){ ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
@@ -59,7 +59,9 @@ window.BIL = (() => {
   };
   /* Клуб эгаси */
   const authErr = e => { const c = String(e.code||""); if(/too-many/.test(c)) throw {many:true}; if(/network/.test(c)) throw {code:"unavailable"}; if(/permission-denied/.test(c)) throw {code:"invalid_argument"}; };
-  B.sign = async (ph, pw) => { try{ await auth.signInWithEmailAndPassword(omail(ph, Math.max(0, await ver0(ph))), pw); return true; }catch(e){ authErr(e); return false; } };
+  /* Эгасининг рақами алмашган бўлса, who/{янги рақам} эски ҳисобга йўл кўрсатади (wid:"own"). Маълумот ва QR манзили эски рақамда қолади */
+  const ownOf = async ph => { try{ const s = await fs.doc("who/"+ph).get(); return s.exists && s.data().wid==="own" ? s.data().ph : ""; }catch(e){ return ""; } };
+  B.sign = async (ph, pw) => { try{ let v = await ver0(ph); if(v<0){ const o = await ownOf(ph); if(o){ ph = o; v = await ver0(ph); } } await auth.signInWithEmailAndPassword(omail(ph, Math.max(0, v)), pw); return true; }catch(e){ authErr(e); return false; } };
   B.register = async (ph, pw, name) => {
     try{ const v = await ver0(ph); LS.set("bil_name", name);
       await auth.createUserWithEmailAndPassword(omail(ph, Math.max(0,v)), pw);
@@ -72,11 +74,14 @@ window.BIL = (() => {
   /* Бош админ */
   /* Ижарачига рақам ва паролни бош админ беради: алоҳида уланишда унинг кириши очилади */
   const aside = async f => { const app2 = firebase.initializeApp(window.FIREBASE_CONFIG, "bilnew"+Date.now()); try{ await app2.auth().setPersistence("none"); return await f(app2.auth(), app2.firestore()); }finally{ try{ await app2.auth().signOut(); }catch(e){} app2.delete().catch(()=>{}); } };
-  B.setPw = async (ph, pw, name) => { try{ await aside(async (a, f) => {
+  B.numFree = async (tel, ph) => { try{ if(await ver0(tel)>=0) return false; const s = await fs.doc("who/"+tel).get(); return !s.exists || (s.data().ph===ph && s.data().wid==="own"); }catch(e){ err(e); } };
+  B.setNum = async (ph, tel, pw, name, old) => { await B.setPw(ph, pw, name, async f => { if(old && old!==tel) await f.doc("who/"+old).delete(); if(tel!==ph) await f.doc("who/"+tel).set({ph, wid:"own"}); }); await fs.doc("clubs/"+ph).set({tel:tel===ph?"":tel}, {merge:true}).catch(err); };
+  B.setPw = async (ph, pw, name, more) => { try{ await aside(async (a, f) => {
       let v = await ver0(ph);
       if(v<0){ try{ await a.createUserWithEmailAndPassword(omail(ph,0), pw); }catch(e){ if(!/already-in-use/.test(e.code||"")) throw e; await a.signInWithEmailAndPassword(omail(ph,0), pw); } await f.doc("vers/"+ph).set({v:0}); }
       else for(let k=0;;k++){ v++; let ok = true; try{ await a.createUserWithEmailAndPassword(omail(ph,v), pw); }catch(e){ if(!/already-in-use/.test(e.code||"") || k>20) throw e; ok = false; } await fs.doc("vers/"+ph).set({v}); if(ok) break; }
       const c = await fs.doc("clubs/"+ph).get(); if(!c.exists) await f.doc("clubs/"+ph).set({phone:ph, name:name||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false});
+      if(more) await more(f);
     }); }catch(e){ err(e); } };
   B.setRent = (ph, o) => fs.doc("clubs/"+ph).set({...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}, {merge:true}).catch(err);
   B.tms = v => tms(v);

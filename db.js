@@ -26,6 +26,9 @@ window.BIL = (() => {
   const omail = (ph, v) => `${ph}_${v}@bh-bilyard.app`;
   const ver0 = async ph => { const s = await fs.doc("vers/"+ph).get(); return s.exists ? s.data().v||0 : -1; };
 
+  const SV = { get(){ try{ return sessionStorage.getItem("bil_view")||""; }catch(e){ return ""; } }, set(v){ try{ v ? sessionStorage.setItem("bil_view", v) : sessionStorage.removeItem("bil_view"); }catch(e){} } };
+  B.enter = ph => { SV.set(ph); history.replaceState(null, "", location.pathname); location.reload(); };
+  B.peek = (p, n, e) => fs[p.split("/").length%2 ? "doc" : "collection"]("bil/"+p).onSnapshot(META, n, e);
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }
     if(!window.firebase){ B.mode = "offline"; return; }
@@ -44,13 +47,16 @@ window.BIL = (() => {
       return;
     }
     if(!u){ B.mode = "none"; return; }
-    B.ph = String(u.email||"").split("@")[0].split("_")[0]; B.uid = u.uid; B.cc = B.ph; B.admin = B.ph===ADMIN;
+    B.ph = String(u.email||"").split("@")[0].split("_")[0]; B.uid = u.uid; B.cc = B.ph; B.own = B.ph; B.admin = B.ph===ADMIN;
     try{
       const v = await ver0(B.ph); if(u.email!==omail(B.ph, Math.max(0,v))){ await auth.signOut(); B.ph = ""; B.mode = "none"; return; }
       const ref = fs.doc("clubs/"+B.ph); let c = await ref.get();
       if(!c.exists && !c.metadata.fromCache){ await ref.set({phone:B.ph, name:LS.get("bil_name")||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false}); c = await ref.get(); }
       const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = x => x.on===true && (!tms(x.until) || tms(x.until)>Date.now());
       B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
+      /* Бош админ ижарачининг ичига кирган: ҳамма маълумот ўша жойники бўлади, «Ижара» бўлими ёпиқ туради */
+      const vw = B.admin && SV.get();
+      if(vw && vw!==B.ph){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.admin = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
       if(!B.admin && !live(cd)){ B.mode = "wait"; B.ended = !!end && end<=Date.now(); ref.onSnapshot(META, s=>{ if(s.exists && live(s.data()) && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
       if(!B.admin){ ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
@@ -97,7 +103,7 @@ window.BIL = (() => {
   /* Рақам банд эмаслиги: "" бўш, "old" қоидалар эски, "busy" бошқа жойники */
   B.telFree = async (tel, wid) => { try{ const s = await fs.doc("who/"+tel).get(); return s.exists && (s.data().ph!==B.ph || s.data().wid!==wid) ? "busy" : ""; }catch(e){ return /permission-denied/.test(e.code||"") ? "old" : "net"; } };
   B.setTel = async (tel, wid, old) => { if(old && old!==tel) await fs.doc("who/"+old).delete().catch(()=>{}); if(tel) await fs.doc("who/"+tel).set({ph:B.ph, wid}).catch(err); };
-  B.oldRules = async () => { try{ await fs.doc("who/0").get(); return false; }catch(e){ return /permission-denied/.test(e.code||""); } };
+  B.oldRules = async () => { try{ await fs.doc("who/0").get(); await fs.doc("bil/0/norm/0").get(); return false; }catch(e){ return /permission-denied/.test(e.code||""); } };
   B.asks = (n,e) => fs.collection(base()+"ask").onSnapshot(META, n, e);
   /* Ишчи код билан киради */
   B.login = async code => {
@@ -105,7 +111,7 @@ window.BIL = (() => {
     catch(e){ const c = String(e.code||""); if(/network/.test(c)) throw {code:"unavailable"}; if(/too-many/.test(c)) throw {many:true}; return false; }
   };
   B.club = (n,e) => fs.doc(base()+"pub/club").onSnapshot(META, n, e);
-  B.logout = async () => { try{ await auth.signOut(); }catch(e){} };
+  B.logout = async () => { SV.set(""); try{ await auth.signOut(); }catch(e){} };
   B.forget = () => LS.set(KEY, null);
   B.link = wid => location.origin + location.pathname + `#i=${B.ph}.${wid}`;
   /* Админ ишчига код беради: алоҳида Firebase кириши очилади, эскиси ёпилади */

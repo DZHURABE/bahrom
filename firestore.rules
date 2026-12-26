@@ -10,7 +10,8 @@ service cloud.firestore {
     }
     // Бош админ: фақат шу рақам (db.js ичидаги ADMIN билан бир хил бўлсин).
     function isAdmin() {
-      return isOwner('992939911199');
+      return request.auth != null && request.auth.token.email.matches('992939911199_.*')
+        && isOwner('992939911199');
     }
 
     // Парол версияси (парол эмас).
@@ -55,8 +56,9 @@ service cloud.firestore {
       return phone == '992939911199'
           || clubOn(get(/databases/$(database)/documents/clubs/$(phone)).data);
     }
+    // Бош админ ижарага берган жойларини ҳам кўради ва бошқаради.
     function bilBoss(phone) {
-      return isOwner(phone) && bilOn(phone);
+      return (isOwner(phone) && bilOn(phone)) || isAdmin();
     }
     // Ишчи: клуб эгаси қўшган ва бўшатмаган кириш.
     function bilMember(phone) {

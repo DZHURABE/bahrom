@@ -53,7 +53,7 @@ window.BIL = (() => {
       const ref = fs.doc("clubs/"+B.ph); let c = await ref.get();
       if(!c.exists && !c.metadata.fromCache){ await ref.set({phone:B.ph, name:LS.get("bil_name")||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false}); c = await ref.get(); }
       const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = x => x.on===true && (!tms(x.until) || tms(x.until)>Date.now());
-      B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
+      B.price = +cd.price||0; B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
       /* Бош админ ижарачининг ичига кирган: ҳамма маълумот ўша жойники бўлади, «Ижара» бўлими ёпиқ туради */
       const vw = B.admin && SV.get();
       B.hub = B.admin && !!cd.mgr;
@@ -96,6 +96,7 @@ window.BIL = (() => {
   B.mgrFree = async tel => { try{ const s = await fs.doc("who/"+tel).get(); if(s.exists) return false; if(await ver0(tel)<0) return true; const c = await fs.doc("clubs/"+tel).get(); return !c.exists || !!c.data().to || (c.data().on!==true && !c.data().kind); }catch(e){ err(e); } };
   B.split = async (tel, pw, name, old) => { await B.setPw(tel, pw, name); try{ await fs.doc("clubs/"+tel).set({on:true, to:ADMIN, name:name||""}, {merge:true}); await fs.doc("clubs/"+ADMIN).set({mgr:tel}, {merge:true}); if(old && old!==tel) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
   B.unsplit = async old => { try{ await fs.doc("clubs/"+ADMIN).set({mgr:""}, {merge:true}); if(old) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
+  B.rename = async (ph, name) => { try{ await fs.doc("bil/"+ph+"/pub/club").set({name}, {merge:true}); await fs.doc("clubs/"+ph).set({name}, {merge:true}); }catch(e){ err(e); } };
   B.setPin = pin => fs.doc("clubs/"+ADMIN).set({pin}, {merge:true}).catch(err);
   B.daysOf = async (ph, m) => { const R = await fs.collection("bil/"+ph+"/rec").get(), L = await Promise.all(R.docs.map(d => fs.collection("bil/"+ph+"/rec/"+d.id+"/d").where("m", ">=", m).get())); return L.flatMap(q => q.docs.flatMap(d => Object.values(d.data().g||{}))); };
   B.setRent = (ph, o) => fs.doc("clubs/"+ph).set({...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}, {merge:true}).catch(err);

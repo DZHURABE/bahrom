@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Қоидаларни нусхалаш</title>
+<style>*{box-sizing:border-box}body{margin:0;padding:22px 16px 30px;font:16px/1.45 system-ui,sans-serif;background:#0B5B4A;color:#fff}h1{font-size:21px;margin:0 0 14px}button,a{display:block;width:100%;border:0;border-radius:18px;padding:18px;font:700 18px system-ui,sans-serif;text-align:center;text-decoration:none;margin:0 0 12px}button{background:#fff;color:#0A5F4E}button.ok{background:#FFD54A;color:#3b2600}a{background:#1fa35b;color:#fff}textarea{width:100%;height:38vh;border:0;border-radius:14px;padding:12px;font:12px/1.4 monospace;background:#06382e;color:#d9efe8}p{margin:0 0 12px}</style></head>
+<body><h1>Firebase қоидалари</h1><button id="b" disabled>Юкланяпти…</button><p id="m" role="status">Тугмани босинг, кейин Firebase'даги Rules бўлимига қўйинг.</p><a href="https://console.firebase.google.com/project/bh-bilyard/firestore/databases/-default-/rules">Firebase ни очиш</a><textarea id="t" readonly aria-label="Қоидалар матни"></textarea>
+<script>
+const b=document.getElementById('b'),t=document.getElementById('t'),m=document.getElementById('m');
+const load=()=>fetch('firestore.rules?_='+Date.now(),{cache:'no-store'}).then(r=>r.ok?r.text():Promise.reject()).then(x=>{if(!/rules_version/.test(x))throw 0;t.value=x;b.disabled=false;b.textContent='Қоидаларни нусхалаш'}).catch(()=>{b.disabled=false;b.textContent='Қайта уриниш'});
+load();
+b.onclick=async()=>{if(!t.value)return load();t.focus();t.select();t.setSelectionRange(0,t.value.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}if(!ok)try{await navigator.clipboard.writeText(t.value);ok=true}catch(e){}
+if(ok){b.className='ok';b.textContent='✓ Нусха олинди';m.textContent='Энди Firebase га ўтиб, Rules даги матнни ўчиринг ва шуни қўйинг.'}else m.textContent='Нусха олинмади. Пастдаги матнни босиб туриб, «Выделить всё» ва «Копировать» ни танланг.'};
+</script></body></html>

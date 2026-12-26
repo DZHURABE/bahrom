@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
-<meta name="build" content="261226125201">
+<meta name="build" content="261226131158">
 <meta name="theme-color" content="#0F9D7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,8 +15,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=261226125201"></script>
-<script src="db.js?v=261226125201"></script>
+<script src="config.js?v=261226131158"></script>
+<script src="db.js?v=261226131158"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
 <script>try{var t=localStorage.getItem("bilyard_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -1149,7 +1149,8 @@ K.rent=a=>({h:tr('Янги ижарачи'),f:O('f1',tr('Нима учун?'),'b
 K.rcode=a=>{const c=a.c||(D.codes||[]).find(x=>x.id===a.id);if(!c)return null;const u=location.origin+location.pathname+'#k='+c.ph+'.'+c.code,m=fm('{0}: дастурингиз тайёр. Ҳаволани очинг, ўзингизга парол қўйинг.',c.name)+'\n'+u+'\n'+tr('Очиш коди')+': '+c.code;return{h:c.name,view:1,no:tr('Тайёр'),f:`<div class="kod"><small>${tr('Очиш коди')}</small><b>${E(c.code.replace(/(\d\d)(?=\d)/g,'$1 '))}</b><small>+${E(c.ph)}</small></div><a class="btnl" target="_blank" rel="noopener" href="https://wa.me/${E(c.ph)}?text=${encodeURIComponent(m)}">${tr("WhatsApp'да юбориш")}</a><p class="small dim">${tr('Ижарачи ҳаволани очиб, парол қўяди ва дастур очилади.')}</p>`,del:a.id&&tr('Кодни бекор қилиш'),rm:()=>slow(BIL.dropCode(a.id))}};
 K.ten=a=>{const x=D.clubs.find(q=>q.id===a.id);if(!x)return null;const s=rentSt(x),u=BIL.tms(x.until),nw=s[0]==='wait';return{h:x.name||'+'+x.id,f:kv([[tr('Ҳолати'),s[1],s[2]],[tr('Рақами'),`<a href="https://wa.me/${E(x.id)}" target="_blank" rel="noopener">+${E(x.id)}</a>`],...(u?[[tr('Муддати'),dayD(u)]]:[])])+O('f1',tr('Нима учун?'),x.kind==='osh'?'osh':'bil',nw?KINDS():KINDS().filter(k=>k[0]===(x.kind==='osh'?'osh':'bil')))+`<div class="pair">${O('f2',tr(nw?'Муддати':'Узайтириш'),nw?'1':'',[...(nw?[]:[['',tr('Ўзгармасин')]]),...TERM()])}${M('f3',tr('Ойига, сомонӣ'),priceOf(x)||'')}</div><div class="pair"><button type="button" data-do="tenon" data-id="${E(x.id)}">${tr(x.on?'Ёпиб қўйиш':'Очиш')}</button><button type="button" data-do="clubpw" data-id="${E(x.id)}">${tr('Паролни тиклаш')}</button></div>`,go:tr(nw?'Очиб бериш':'Сақлаш'),
  ok:()=>{const v=val('f2'),o={price:digits(val('f3')),kind:val('f1')};if(v!==''){o.until=termTo(v,Math.max(Date.now(),x.on?u:0));o.on=true}return slow(BIL.setRent(x.id,o))}}};
-K.rules=()=>({h:tr('Firebase қоидаларини янгилаш'),view:1,no:tr('Тайёр'),f:`<div class="group">${[['list','Қуйидаги «Қоидаларни нусхалаш» ни босинг.'],['globe','«Firebase ни очиш» ни босинг, ўз почтангиз билан киринг.'],['out','Очилган матннинг ҳаммасини ўчириб, нусхани қўйинг.'],['check','Тепадаги «Publish» ни босинг. Тамом.']].map((x,i)=>`<div class="item step"><span class="ii">${svg(x[0])}</span><span class="tx"><b>${i+1}.</b> ${tr(x[1])}</span></div>`).join('')}</div><button type="button" class="go" data-do="rcopy">${tr('Қоидаларни нусхалаш')}</button><a class="btnl" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/${E(window.FIREBASE_CONFIG?.projectId||'')}/firestore/rules">${tr('Firebase ни очиш')}</a>`});
+let RT='';const rText=async()=>{try{const x=await(await fetch('firestore.rules?_='+Date.now(),{cache:'no-store'})).text();if(/rules_version/.test(x))RT=x}catch{}};
+K.rules=()=>(rText(),{h:tr('Firebase қоидаларини янгилаш'),view:1,no:tr('Тайёр'),f:`<div class="group">${[['list','Қуйидаги «Қоидаларни нусхалаш» ни босинг.'],['globe','«Firebase ни очиш» ни босинг, ўз почтангиз билан киринг.'],['out','Очилган матннинг ҳаммасини ўчириб, нусхани қўйинг.'],['check','Тепадаги «Publish» ни босинг. Тамом.']].map((x,i)=>`<div class="item step"><span class="ii">${svg(x[0])}</span><span class="tx"><b>${i+1}.</b> ${tr(x[1])}</span></div>`).join('')}</div><button type="button" class="go" data-do="rcopy">${tr('Қоидаларни нусхалаш')}</button><a class="btnl" target="_blank" rel="noopener" href="https://console.firebase.google.com/project/${E(window.FIREBASE_CONFIG?.projectId||'')}/firestore/databases/-default-/rules">${tr('Firebase ни очиш')}</a>`});
 for(const k of['rent','rcode','ten','rules']){const f=K[k];K[k]=a=>BIL.admin&&rentOk?f(a):null}
 /* «Ижара» бўлими қулфи: кодни эгаси ўзи қўяди. Базада коднинг ўзи эмас, изи (hash) туради. Бўлимдан чиқилса, яна қулфланади */
 let rentOk=0,pinBad=0,pinTill=0;
@@ -1161,7 +1162,7 @@ K.pin=a=>{if(!BIL.admin)return null;const d=pinDoc();return !d||a.nw&&rentOk?{h:
  {h:tr('Ижара'),f:pinF('n1',tr('Кодни ёзинг'))+`<button type="button" class="link" data-do="pinlost">${tr('Кодни унутдим')}</button>`,go:tr('Кириш'),done:'',ok:async()=>{const w1=Math.ceil((pinTill-Date.now())/1e3);need(w1<=0,fm('Кўп хато қилинди. {0} сониядан кейин уриниб кўринг.',w1));const v=val('n1');need(v,tr('Кодни ёзинг'));if(await hash(v,d.salt)!==d.h){if(++pinBad>=5){pinBad=0;pinTill=Date.now()+6e4}$('n1').value='';throw{say:tr('Код нотўғри.')}}pinBad=0;rentOk=1;S.set='clubs'}}};
 {const set0=A.set;A.set=(id,b)=>{if(id==='clubs'&&BIL.admin&&!rentOk){if(!ready.has('norm')){say(tr('Юкланяпти…'));return}open('pin',{});$('n1')?.focus();return}set0(id,b)}}
 Object.assign(A,{pinlost:()=>open('pin',{lost:1}),pinnew:()=>open('pin',{nw:1}),tenon:async(id,b)=>{const x=D.clubs.find(q=>q.id===id);if(!x||!BIL.admin||!rentOk)return;b.disabled=true;try{const u=BIL.tms(x.until);need(x.on||!u||u>Date.now(),tr('Муддати тугаган. «Узайтириш» дан муддат танланг.'));await slow(BIL.setClub(id,!x.on));$('dlg').close();say(tr(x.on?'Ёпилди':'Очилди'))}catch(e){b.disabled=false;say(why(e))}},
- rcopy:async(_,b)=>{try{const t=await(await fetch('firestore.rules?_='+Date.now(),{cache:'no-store'})).text();need(/rules_version/.test(t),tr('Нусха олинмади. Интернетни текширинг.'));await navigator.clipboard.writeText(t);b.textContent=tr('Нусха олинди')}catch(e){say(e?.say||tr('Нусха олинмади. Интернетни текширинг.'))}}});
+ rcopy:(_,b)=>{const x=RT,no=()=>say(tr('Нусха олинмади. Интернетни текширинг.'));if(!x){rText();return no()}const e=document.createElement('textarea');e.value=x;e.readOnly=true;e.style.cssText='position:fixed;top:0;left:0;width:1px;height:1px;opacity:0';$('fields').append(e);e.focus();e.select();e.setSelectionRange(0,x.length);let ok=false;try{ok=document.execCommand('copy')}catch{}e.remove();const y=()=>{b.textContent='✓ '+tr('Нусха олинди')};if(ok)y();else(navigator.clipboard?.writeText(x)||Promise.reject()).then(y,no)}});
 
 /* Базага уланиш */
 let timer,min='',subs={};

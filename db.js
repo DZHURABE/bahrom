@@ -22,6 +22,7 @@ window.BIL = (() => {
     const w=LS.get(KEY);
     if(w && w.wid){ history.replaceState(null, "", location.pathname+"?i="+w.ph+"."+w.wid+(m?"":location.hash)); const l=document.querySelector("link[rel=manifest]"); if(l) l.remove(); }
   }
+  const tms = v => v==null ? 0 : typeof v==="number" ? v : v.toMillis ? v.toMillis() : (v.seconds||0)*1000;
   const omail = (ph, v) => `${ph}_${v}@bh-bilyard.app`;
   const ver0 = async ph => { const s = await fs.doc("vers/"+ph).get(); return s.exists ? s.data().v||0 : -1; };
 
@@ -47,8 +48,11 @@ window.BIL = (() => {
       const v = await ver0(B.ph); if(u.email!==omail(B.ph, Math.max(0,v))){ await auth.signOut(); B.ph = ""; B.mode = "none"; return; }
       const ref = fs.doc("clubs/"+B.ph); let c = await ref.get();
       if(!c.exists && !c.metadata.fromCache){ await ref.set({phone:B.ph, name:LS.get("bil_name")||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false}); c = await ref.get(); }
-      B.shop = c.exists ? c.data().name||"" : "";
-      if(!B.admin && !(c.exists && c.data().on===true)){ B.mode = "wait"; ref.onSnapshot(META, s=>{ if(s.exists && s.data().on===true && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
+      const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = x => x.on===true && (!tms(x.until) || tms(x.until)>Date.now());
+      B.shop = cd.name||""; B.kind = cd.kind||""; B.until = end;
+      if(!B.admin && !live(cd)){ B.mode = "wait"; B.ended = !!end && end<=Date.now(); ref.onSnapshot(META, s=>{ if(s.exists && live(s.data()) && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
+      /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
+      if(!B.admin){ ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
     }catch(e){ B.mode = /permission-denied/.test(e.code||"") ? "rules" : "offline"; return; }
     B.mode = "owner";
   };
@@ -64,7 +68,22 @@ window.BIL = (() => {
       return true;
     }catch(e){ if(/already-in-use/.test(e.code||"")) return false; authErr(e); throw {code:"unavailable"}; }
   };
+  /* Ижарачи: рақамига берилган 8 хонали код билан очади. Муддат ва турни код белгилайди (firestore.rules текширади) */
+  B.activate = async code => {
+    const id = "codes/"+B.ph+"_"+code; let c;
+    try{ const s = await fs.doc(id).get(); c = s.exists ? s.data() : null; }catch(e){ if(/permission-denied/.test(e.code||"")) return false; throw {code:"unavailable"}; }
+    if(!c || c.used) return false;
+    const b = fs.batch(), n = B.shop||c.name||"";
+    b.set(fs.doc("clubs/"+B.ph), {on:true, until:c.until||null, kind:c.kind, name:n, code}, {merge:true});
+    b.set(fs.doc(id), {used:true}, {merge:true});
+    try{ await b.commit(); return true; }catch(e){ if(/permission-denied/.test(e.code||"")) return false; throw {code:"unavailable"}; }
+  };
   /* Бош админ */
+  B.codes = (n,e) => fs.collection("codes").onSnapshot(META, n, e);
+  B.newCode = async (ph, o) => { const r = new Uint32Array(1); crypto.getRandomValues(r); const code = String(1e7 + r[0]%9e7); try{ await fs.doc("codes/"+ph+"_"+code).set({ph, kind:o.kind, name:o.name, price:o.price, mon:o.mon, until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null, used:false, at:Date.now(), code}); }catch(e){ err(e); } return code; };
+  B.dropCode = id => fs.doc("codes/"+id).delete().catch(err);
+  B.setRent = (ph, o) => fs.doc("clubs/"+ph).set({...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}, {merge:true}).catch(err);
+  B.tms = v => tms(v);
   B.clubs = (n,e) => fs.collection("clubs").onSnapshot(META, n, e);
   B.setClub = (ph, on) => fs.doc("clubs/"+ph).set({on}, {merge:true}).catch(err);
   B.resetPw = async ph => { try{ await fs.doc("vers/"+ph).set({v: Math.max(0, await ver0(ph)) + 1}); }catch(e){ err(e); } };

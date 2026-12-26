@@ -34,11 +34,38 @@ service cloud.firestore {
         && request.resource.data.on == false
         && request.resource.data.at == request.time;
       allow update, delete: if isAdmin();
+      // Ижарачи бош админ берган код билан ўзи очади: муддат ва тур коддагидан бошқача бўлолмайди.
+      allow update: if isOwner(phone)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['on', 'until', 'kind', 'name', 'code'])
+        && request.resource.data.on == true
+        && request.resource.data.code is string
+        && request.resource.data.code.matches('[0-9]{8}')
+        && codeOf(phone, request.resource.data.code).used == false
+        && request.resource.data.get('until', null) == codeOf(phone, request.resource.data.code).get('until', null)
+        && request.resource.data.kind == codeOf(phone, request.resource.data.code).kind
+        && getAfter(/databases/$(database)/documents/codes/$(phone + '_' + request.resource.data.code)).data.used == true;
     }
 
+    // Ижара кодлари: фақат бош админ беради. Ижарачи фақат ўз рақамига берилган кодни, бир марта ишлатади.
+    function codeOf(phone, code) {
+      return get(/databases/$(database)/documents/codes/$(phone + '_' + code)).data;
+    }
+    match /codes/{id} {
+      allow read, write: if isAdmin();
+      allow get: if isOwner(resource.data.ph);
+      allow update: if isOwner(resource.data.ph)
+        && resource.data.used == false
+        && request.resource.data.used == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['used']);
+    }
+
+    // Муддати тугаган ижарачининг маълумоти ўчмайди, лекин очилмайди.
+    function clubOn(c) {
+      return c.on == true && (c.get('until', null) == null || c.until > request.time);
+    }
     function bilOn(phone) {
       return phone == '992939911199'
-          || get(/databases/$(database)/documents/clubs/$(phone)).data.on == true;
+          || clubOn(get(/databases/$(database)/documents/clubs/$(phone)).data);
     }
     function bilBoss(phone) {
       return isOwner(phone) && bilOn(phone);

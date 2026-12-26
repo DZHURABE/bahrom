@@ -14,6 +14,9 @@ service cloud.firestore {
         && isOwner('992939911199');
     }
 
+    // Қоида янгиланганини дастур шундан билади.
+    match /ver/{id} { allow get: if id == '3'; }
+
     // Парол версияси (парол эмас).
     match /vers/{phone} {
       allow get: if true;
@@ -58,7 +61,14 @@ service cloud.firestore {
     }
     // Бош админ ижарага берган жойларини ҳам кўради ва бошқаради.
     function bilBoss(phone) {
-      return (isOwner(phone) && bilOn(phone)) || isAdmin();
+      return (isOwner(phone) && bilOn(phone)) || isAdmin() || isMgr(phone);
+    }
+    // Бош админнинг ўз клуби алоҳида рақамга берилган бўлса, ўша рақам ҳам эгасидек киради.
+    function isMgr(phone) {
+      return phone == '992939911199' && request.auth != null
+        && request.auth.token.email.matches('[0-9]+_[0-9]+@bh-bilyard[.]app')
+        && exists(/databases/$(database)/documents/clubs/992939911199)
+        && isOwner(get(/databases/$(database)/documents/clubs/992939911199).data.get('mgr', '0'));
     }
     // Ишчи: клуб эгаси қўшган ва бўшатмаган кириш.
     function bilMember(phone) {

@@ -29,6 +29,11 @@ window.BIL = (() => {
   const SV = { get(){ try{ return sessionStorage.getItem("bil_view")||""; }catch(e){ return ""; } }, set(v){ try{ v ? sessionStorage.setItem("bil_view", v) : sessionStorage.removeItem("bil_view"); }catch(e){} } };
   B.enter = ph => { SV.set(ph); history.replaceState(null, "", location.pathname); location.reload(); };
   B.peek = (p, n, e) => fs[p.split("/").length%2 ? "doc" : "collection"]("bil/"+p).onSnapshot(META, n, e);
+  /* Бош админ жойни тўхтатса: сабаби clubs/{рақам}.stop да (эгаси кўради), ишчига эса bil/{рақам}/pub/stop орқали билдирилади. Киришни firestore.rules ёпади (on:false) */
+  B.stopped = async () => { try{ const s = await Promise.race([fs.doc(base()+"pub/stop").get(), new Promise((_,n)=>setTimeout(n, 8000))]); B.stop = s.exists ? s.data() : null; }catch(e){ B.stop = null; } return !!B.stop; };
+  B.stopWait = () => { B.mode = "stopw"; fs.doc(base()+"pub/stop").onSnapshot(META, s=>{ if(!s.exists && !s.metadata.fromCache) location.reload(); }, ()=>{}); };
+  B.stopClub = async (ph, stop) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {on:false, stop}, {merge:true}); b.set(fs.doc("bil/"+ph+"/pub/stop"), {k:stop.k==="f"?"f":"x", at:stop.at}); await b.commit().catch(err); };
+  B.openClub = async (ph, o) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); b.delete(fs.doc("bil/"+ph+"/pub/stop")); await b.commit().catch(err); };
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }
     if(!window.firebase){ B.mode = "offline"; return; }
@@ -43,6 +48,8 @@ window.BIL = (() => {
       B.ph = w.ph; B.wid = w.wid; B.cc = w.ph;
       try{ const s = await fs.doc(base()+"pub/"+B.wid).get(); B.info = s.exists ? s.data() : null; if(!s.exists){ B.mode = s.metadata.fromCache ? "offline" : "gone"; return; } }
       catch(e){ if(!u){ B.mode = "offline"; return; } B.info = {}; }
+      if(await B.stopped()){ B.stopWait(); return; }
+      fs.doc(base()+"pub/stop").onSnapshot(s=>{ if(s.exists && !s.metadata.fromCache) location.reload(); }, ()=>{});
       B.mode = u && (B.info.n==null || u.email===mail(B.ph,B.wid,B.info.n)) ? "worker" : "code"; B.uid = B.mode==="worker" ? u.uid : "";
       return;
     }
@@ -58,7 +65,8 @@ window.BIL = (() => {
       const vw = B.admin && SV.get();
       B.hub = B.admin && !!cd.mgr;
       if(vw && (vw!==B.ph || B.hub)){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
-      if(!B.admin && !live(cd)){ B.mode = "wait"; B.ended = !!end && end<=Date.now(); ref.onSnapshot(META, s=>{ if(s.exists && live(s.data()) && !s.metadata.fromCache) location.reload(); }, ()=>{}); return; }
+      if(!B.admin && !live(cd)){ B.mode = "wait"; B.stop = cd.on!==true && cd.stop || null; B.ended = !B.stop && !!end && end<=Date.now(); const was = JSON.stringify(cd.stop||null);
+        ref.onSnapshot(META, s=>{ if(s.exists && !s.metadata.fromCache && (live(s.data()) || JSON.stringify(s.data().stop||null)!==was)) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
       if(!B.admin){ ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
       /* Бош админ клубининг алоҳида рақами: маълумот жойида туради, фақат кириш бошқа рақамдан */
@@ -99,10 +107,10 @@ window.BIL = (() => {
   B.rename = async (ph, name) => { try{ await fs.doc("bil/"+ph+"/pub/club").set({name}, {merge:true}); await fs.doc("clubs/"+ph).set({name}, {merge:true}); }catch(e){ err(e); } };
   B.setPin = pin => fs.doc("clubs/"+ADMIN).set({pin}, {merge:true}).catch(err);
   B.daysOf = async (ph, m) => { const R = await fs.collection("bil/"+ph+"/rec").get(), L = await Promise.all(R.docs.map(d => fs.collection("bil/"+ph+"/rec/"+d.id+"/d").where("m", ">=", m).get())); return L.flatMap(q => q.docs.flatMap(d => Object.values(d.data().g||{}))); };
-  B.setRent = (ph, o) => fs.doc("clubs/"+ph).set({...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}, {merge:true}).catch(err);
+  B.setRent = (ph, o) => { const x = {...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}; return o.on===true ? B.openClub(ph, x) : fs.doc("clubs/"+ph).set(x, {merge:true}).catch(err); };
   B.tms = v => tms(v);
   B.clubs = (n,e) => fs.collection("clubs").onSnapshot(META, n, e);
-  B.setClub = (ph, on) => fs.doc("clubs/"+ph).set({on}, {merge:true}).catch(err);
+  B.setClub = (ph, on) => on ? B.openClub(ph, {}) : fs.doc("clubs/"+ph).set({on}, {merge:true}).catch(err);
   /* Ишчи рақам ва парол билан киради */
   B.signWorker = async (ph, pw) => {
     let w, p; try{ const s = await fs.doc("who/"+ph).get(); w = s.exists ? s.data() : null; if(!w) return false; const x = await fs.doc("bil/"+w.ph+"/pub/"+w.wid).get(); p = x.exists ? x.data() : null; }catch(e){ if(/permission-denied/.test(e.code||"")) return false; throw {code:"unavailable"}; }
@@ -163,6 +171,13 @@ window.BIL = (() => {
   B.pic = id => { if(!/^[A-Za-z0-9]{4,40}$/.test(id)) return BLANK; if(typeof PIC[id]==="string") return PIC[id];
     if(!PIC[id]) PIC[id] = fs.doc(base()+"pics/"+id).get().then(s=>{ const d = s.exists && String(s.data().d); if(d && d.startsWith("data:image/jpeg;base64,")){ PIC[id] = d; document.querySelectorAll('img[src$="#'+id+'"]').forEach(e=>{ e.src = d; }); } else PIC[id] = BLANK; }).catch(()=>{ delete PIC[id]; });
     return BLANK+"#"+id; };
+  /* Таом расми: bil/{рақам}/pub/f_{таом}. Мижоз ҳам QR менюда шуни кўради. v расм алмашганини билдиради */
+  const DP = {};
+  B.dish = (id, v) => { if(!/^[\w-]{1,60}$/.test(id)) return BLANK; const k = "f_"+id+"_"+(+v||0); if(typeof DP[k]==="string") return DP[k];
+    if(!DP[k]) DP[k] = fs.doc(base()+"pub/f_"+id).get().then(s=>{ const x = s.exists ? String(s.data().d) : ""; DP[k] = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(x) ? x : BLANK; if(DP[k]!==BLANK) document.querySelectorAll('img[src$="#'+k+'"]').forEach(e=>{ e.src = DP[k]; }); }).catch(()=>{ delete DP[k]; });
+    return BLANK+"#"+k; };
+  B.setDish = async (id, v, url) => { await fs.doc(base()+"pub/f_"+id).set({d:url, v}).catch(err); DP["f_"+id+"_"+v] = url; };
+  B.delDish = id => fs.doc(base()+"pub/f_"+id).delete().catch(()=>{});
 
   /* Янги версия чиқса, саҳифа ўзи янгиланади */
   /* Ўзи янгиланиш: очиқ саҳифанинг рақами сайтдаги version.json билан солиштирилади */

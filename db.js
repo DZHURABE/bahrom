@@ -106,7 +106,15 @@ window.BIL = (() => {
   B.mgrFree = async tel => { try{ const s = await fs.doc("who/"+tel).get(); if(s.exists) return false; if(await ver0(tel)<0) return true; const c = await fs.doc("clubs/"+tel).get(); return !c.exists || !!c.data().to || (c.data().on!==true && !c.data().kind); }catch(e){ err(e); } };
   B.split = async (tel, pw, name, old) => { await B.setPw(tel, pw, name); try{ await fs.doc("clubs/"+tel).set({on:true, stop:null, to:ADMIN, name:name||""}, {merge:true}); B.mgrNum = tel; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); await fs.doc("clubs/"+ADMIN).set({mgr:tel}, {merge:true}); if(old && old!==tel) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
   B.unsplit = async old => { try{ await fs.doc("clubs/"+ADMIN).set({mgr:""}, {merge:true}); B.mgrNum = ""; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); if(old) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
-  B.rename = async (ph, name) => { try{ await fs.doc("bil/"+ph+"/pub/club").set({name}, {merge:true}); await fs.doc("clubs/"+ph).set({name}, {merge:true}); }catch(e){ err(e); } };
+  /* Ном ҳамма жойда алмашади: рўйхат, ичи, мижознинг QR менюси. Логотип ҳарфлари ва жой номи эски номдан олинган бўлса, улар ҳам */
+  B.rename = async (ph, name) => { try{
+    const p = "bil/"+ph+"/", [c, m, h] = await Promise.all([fs.doc(p+"pub/club").get(), fs.doc(p+"pub/menu").get(), fs.collection(p+"halls").get()]);
+    const x = c.exists ? c.data() : {}, k = await fs.doc("clubs/"+ph).get(), old = x.name || (k.exists && k.data().name) || "", b = fs.batch();
+    b.set(fs.doc(p+"pub/club"), {name, ...(x.ini && x.ini===old.slice(0,2).toUpperCase() ? {ini:name.slice(0,2).toUpperCase()} : {})}, {merge:true});
+    b.set(fs.doc("clubs/"+ph), {name}, {merge:true});
+    if(m.exists) b.set(fs.doc(p+"pub/menu"), {name}, {merge:true});
+    h.docs.forEach(q => { if(old && q.data().name===old) b.set(fs.doc(p+"halls/"+q.id), {name}, {merge:true}); });
+    await b.commit(); }catch(e){ err(e); } };
   B.setPin = pin => fs.doc("clubs/"+ADMIN).set({pin}, {merge:true}).catch(err);
   B.daysOf = async (ph, m) => { const R = await fs.collection("bil/"+ph+"/rec").get(), L = await Promise.all(R.docs.map(d => fs.collection("bil/"+ph+"/rec/"+d.id+"/d").where("m", ">=", m).get())); return L.flatMap(q => q.docs.flatMap(d => Object.values(d.data().g||{}))); };
   B.setRent = (ph, o) => { const x = {...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}; return o.on===true ? B.openClub(ph, x) : fs.doc("clubs/"+ph).set(x, {merge:true}).catch(err); };

@@ -15,7 +15,7 @@ service cloud.firestore {
     }
 
     // Қоида янгиланганини дастур шундан билади.
-    match /ver/{id} { allow get: if id == '3'; }
+    match /ver/{id} { allow get: if id == '3' || id == '4'; }
 
     // Парол версияси (парол эмас).
     match /vers/{phone} {
@@ -59,9 +59,14 @@ service cloud.firestore {
       return phone == '992939911199'
           || clubOn(get(/databases/$(database)/documents/clubs/$(phone)).data);
     }
+    // Штраф қулфи: pub/stop ни фақат бош админ қўяди ва олади. a: клуб админи, w: ишчи.
+    function held(phone, who) {
+      let p = /databases/$(database)/documents/bil/$(phone)/pub/stop;
+      return exists(p) && get(p).data.get(who, true) == true;
+    }
     // Бош админ ижарага берган жойларини ҳам кўради ва бошқаради.
     function bilBoss(phone) {
-      return (isOwner(phone) && bilOn(phone)) || isAdmin() || isMgr(phone);
+      return isAdmin() || (((isOwner(phone) && bilOn(phone)) || isMgr(phone)) && !held(phone, 'a'));
     }
     // Бош админнинг ўз клуби алоҳида рақамга берилган бўлса, ўша рақам ҳам эгасидек киради.
     function isMgr(phone) {
@@ -75,7 +80,7 @@ service cloud.firestore {
       return /databases/$(database)/documents/bil/$(phone)/members/$(request.auth.uid);
     }
     function bilWorker(phone) {
-      return request.auth != null && exists(bilMember(phone)) && bilOn(phone);
+      return request.auth != null && exists(bilMember(phone)) && bilOn(phone) && !held(phone, 'w');
     }
     // Эски ёзувлар ўзгармайди ва ўчмайди, фақат янгиси қўшилади.
     function onlyAdds(field) {
@@ -87,7 +92,7 @@ service cloud.firestore {
       match /pub/{id} {
         allow get: if true;
         allow list: if false;
-        allow write: if bilBoss(phone);
+        allow write: if isAdmin() || (id != 'stop' && bilBoss(phone));
       }
       match /members/{uid} {
         allow read, write: if bilBoss(phone);

@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
-<meta name="build" content="261227190000">
+<meta name="build" content="261227193000">
 <meta name="theme-color" content="#0F9D7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -15,8 +15,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=261227190000"></script>
-<script src="db.js?v=261227190000"></script>
+<script src="config.js?v=261227193000"></script>
+<script src="db.js?v=261227193000"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
 <script>try{var t=localStorage.getItem("bilyard_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
@@ -1180,7 +1180,7 @@ const askNm=q=>String(q.it||'').split('|').slice(1).join(' ').slice(0,30).trim()
 const askIt=q=>String(q.it||'').slice(0,2600).split('|')[0].split(',').slice(0,60).map(x=>{const [i,n]=x.split(':'),g=menu().find(y=>y.id===i);return g&&+n>0?{id:g.id,n:gname(g),p:g.price,q:Math.min(50,Math.floor(+n))}:null}).filter(Boolean);
 const askCards=(h,my)=>asksOf(h.id).map(q=>{const L=q.k==='o'?askIt(q):[],nm=E(tn(table(q.t).name));return `<div class="card akc"><div class="row"><h3>${nm}</h3><small>${tm(askAt(q))}</small></div>${askNm(q)?`<p>${tr('Мижоз исми')}: <b>${E(askNm(q))}</b></p>`:''}${q.k==='c'?`<p><b>${tr('Официант чақиряпти')}</b></p>`:`<p><b>${tr('Телефондан буюртма')}</b>${q.pp?', '+fm('{0} киши',+q.pp):''}</p>${L.length?kv(L.map(g=>[`${E(g.n)} × ${g.q}`,som(r2(g.q*g.p))]).concat([[`<b>${tr('Жами')}</b>`,som(r2(L.reduce((a,g)=>a+g.q*g.p,0)))]])):`<p class="dim">${tr('Танланган таомлар менюда қолмаган.')}</p>`}`}${my?q.k==='c'?`<button class="go" data-do="askok" data-id="${E(q.id)}">${tr('Ҳозир боради')}</button>`:`<p class="small dim">${tr('Кабинага бориб, исмини сўранг, кейин қабул қилинг.')}</p><div class="pair"><button data-do="askno" data-id="${E(q.id)}">${tr('Рад этиш')}</button><button class="go" data-do="askok" data-id="${E(q.id)}" ${L.length?'':'disabled'}>${tr('Қабул қилиш')}</button></div>`:''}</div>`}).join('');
 Object.assign(A,{qrsw:async(k,b)=>{if(!adm())return;const q=qrOn();b.disabled=true;try{await set('norm/qr',{...q,[k]:!q[k]})}catch(e){b.disabled=false;say(why(e))}},
- qrall:async(_,b)=>{b.disabled=true;try{await qrLib();try{await document.fonts.load('700 30px "Golos Text"')}catch{}const T=halls().flatMap(h=>tables(h.id)),P=[];for(let i=0;i<T.length;i+=6)P.push([qrSheet(T.slice(i,i+6),D.club?.name||BIL.shop||''),'QR_menu_'+(i/6+1)+'.jpg']);await saveJpg(P)}catch(e){say(why(e))}b.disabled=false},
+ qrall:async(_,b)=>{b.disabled=true;try{await qrLib();try{await document.fonts.load('700 30px "Golos Text"')}catch{}const T=halls().flatMap(h=>tables(h.id)),P=[],n0=(d=>ds(d)+'_'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds()))(new Date());for(let i=0;i<T.length;i+=6)P.push([qrSheet(T.slice(i,i+6),D.club?.name||BIL.shop||''),'BH_'+n0+'_'+(i/6+1)+'.jpg']);await saveJpg(P)}catch(e){say(why(e))}b.disabled=false},
  askno:async(id,b)=>{const q=(D.ask||[]).find(x=>x.id===id);if(!q)return;b.disabled=true;try{await upd('ask/'+id,{st:2})}catch(e){b.disabled=false;say(why(e))}},
  askok:async(id,b)=>{const q=(D.ask||[]).find(x=>x.id===id&&x.st===0),t=q&&table(q.t);if(!t||!canO(t))return;b.disabled=true;try{if(q.k==='o'){const L=askIt(q);need(L.length,tr('Танланган таомлар менюда қолмаган.'));await save(async()=>{const fr=await db.doc('ask/'+id).get();need(fr.data()?.st===0,tr('Бу буюртма аллақачон қабул қилинган.'));const d=db.doc('live/'+t.id),z=await d.get(),y=z.data()?.run,it={},n=Date.now();for(const g of L){const o=y?.it?.[g.id],k=o&&o.p!==g.p?g.id+'p'+String(g.p).replace('.','_'):g.id,w=y?.it?.[k];it[k]={n:g.n,p:g.p,q:(+w?.q||0)+g.q,at:w?.at||n}}for(const k in it)it[k].la=n;const X={od:{[uid()]:{n:askNm(q),at:askAt(q),t:L.map(g=>g.n+' × '+g.q).join(', ')}},ev:evN('o',L)};if(y)await d.update({run:{it,...X}});else await d.set({run:{...X,by:who(),id:uid(),a:n,r:feeR(t),ft:t.ft==='p'?'p':'s',pp:Math.max(1,Math.min(99,+q.pp||1)),it},last:z.data()?.last||null});await db.doc('ask/'+id).update({st:1})});say(tn(t.name)+': '+tr('буюртма ҳисобга қўшилди'))}else await upd('ask/'+id,{st:1})}catch(e){b.disabled=false;say(why(e))}}});
 function drawOsh(){$('as').hidden=!(owner&&S.worker);const me2=W()||(owner&&S.worker?D.staff.find(x=>!x.off&&(!x.hall||vis().some(h=>h.id===x.hall))):null),ad=adm(),L=vis().filter(h=>!S.hall||h.id===S.hall),T=L.flatMap(h=>tables(h.id)),R=T.filter(run),ppl=R.reduce((a,t)=>a+(+run(t).pp||0),0),cls=T.filter(t=>!run(t)&&live(t.id)?.cl).length,st=(a,b)=>`<div class="stat"><span>${a}</span><b>${b}</b></div>`;

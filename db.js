@@ -66,7 +66,7 @@ window.BIL = (() => {
       /* Бош админ ижарачининг ичига кирган: ҳамма маълумот ўша жойники бўлади, «Ижара» бўлими ёпиқ туради */
       const vw = B.admin && SV.get();
       B.hub = B.admin && !!cd.mgr; if(B.admin) B.mgrNum = cd.mgr||"";
-      if(vw && (vw!==B.ph || B.hub)){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.stopId = vw===ADMIN ? B.mgrNum : vw; B.canStop = !!B.stopId && !d.to; B.vOn = d.on===true && !d.stop; if(vw===ADMIN && B.stopId){ const y = await fs.doc("clubs/"+B.stopId).get(); B.vOn = y.exists && y.data().on===true && !y.data().stop; } B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
+      if(vw && (vw!==B.ph || B.hub)){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
       if(!B.admin && !live(cd)){ B.mode = "wait"; B.stop = cd.stop && (cd.on!==true || cd.stop.a) ? cd.stop : null; B.ended = !B.stop && !!end && end<=Date.now(); const was = JSON.stringify(cd.stop||null);
         ref.onSnapshot(META, s=>{ if(s.exists && !s.metadata.fromCache && (live(s.data()) || JSON.stringify(s.data().stop||null)!==was)) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */

@@ -189,7 +189,7 @@ window.BIL = (() => {
   const swap = () => { if(!next || busy()) return; const [v,at] = (SS("bil_try")||"").split("|"); if(v===next && Date.now()-at<6e4) return;
     try{ sessionStorage.setItem("bil_try", next+"|"+Date.now()); }catch(e){ return; } location.reload(); };
   const look = async () => { if(document.hidden) return; try{ const r = await fetch("version.json?_u="+Date.now(), {cache:"no-store"}); if(!r.ok) return; const sd = Date.parse(r.headers.get("date")||""); if(sd){ const n=Date.now(), x=n-sd, y=x-(+r.headers.get("age")||0)*1e3; B.skew = Math.round((Math.abs(x)<Math.abs(y)?x:y)/6e4); } const v = String((await r.json()).v||""); next = v && mine && v!==mine ? v : ""; swap(); }catch(e){} };
-  setInterval(swap, 3000);
-  look(); setInterval(look, 300000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) look(); });
+  setInterval(swap, 1000);
+  look(); setInterval(look, 15000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) look(); }); addEventListener("online", look);
   return B;
 })();

@@ -32,8 +32,10 @@ window.BIL = (() => {
   /* Бош админ жойни тўхтатса: сабаби clubs/{рақам}.stop да (эгаси кўради), ишчига эса bil/{рақам}/pub/stop орқали билдирилади. Киришни firestore.rules ёпади (on:false) */
   B.stopped = async () => { try{ const s = await Promise.race([fs.doc(base()+"pub/stop").get(), new Promise((_,n)=>setTimeout(n, 8000))]); B.stop = s.exists ? s.data() : null; }catch(e){ B.stop = null; } return !!B.stop; };
   B.stopWait = () => { B.mode = "stopw"; fs.doc(base()+"pub/stop").onSnapshot(META, s=>{ if(!s.exists && !s.metadata.fromCache) location.reload(); }, ()=>{}); };
-  B.stopClub = async (ph, stop) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {on:false, stop}, {merge:true}); b.set(fs.doc("bil/"+ph+"/pub/stop"), {k:stop.k==="f"?"f":"x", at:stop.at}); await b.commit().catch(err); };
-  B.openClub = async (ph, o) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); b.delete(fs.doc("bil/"+ph+"/pub/stop")); await b.commit().catch(err); };
+  /* Бош админнинг ўз клуби алоҳида рақамга ажратилган бўлса, маълумот ADMIN рақамида туради */
+  B.dataOf = ph => B.mgrNum && ph===B.mgrNum ? ADMIN : ph;
+  B.stopClub = async (ph, stop) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {on:false, stop}, {merge:true}); b.set(fs.doc("bil/"+B.dataOf(ph)+"/pub/stop"), {k:stop.k==="f"?"f":"x", at:stop.at}); await b.commit().catch(err); };
+  B.openClub = async (ph, o) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); b.delete(fs.doc("bil/"+B.dataOf(ph)+"/pub/stop")); await b.commit().catch(err); };
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }
     if(!window.firebase){ B.mode = "offline"; return; }
@@ -63,8 +65,8 @@ window.BIL = (() => {
       B.price = +cd.price||0; B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
       /* Бош админ ижарачининг ичига кирган: ҳамма маълумот ўша жойники бўлади, «Ижара» бўлими ёпиқ туради */
       const vw = B.admin && SV.get();
-      B.hub = B.admin && !!cd.mgr;
-      if(vw && (vw!==B.ph || B.hub)){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.canStop = vw!==ADMIN && !d.to; B.vOn = d.on===true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
+      B.hub = B.admin && !!cd.mgr; if(B.admin) B.mgrNum = cd.mgr||"";
+      if(vw && (vw!==B.ph || B.hub)){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.stopId = vw===ADMIN ? B.mgrNum : vw; B.canStop = !!B.stopId && !d.to; B.vOn = d.on===true; if(vw===ADMIN && B.stopId){ const y = await fs.doc("clubs/"+B.stopId).get(); B.vOn = y.exists && y.data().on===true; } B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
       if(!B.admin && !live(cd)){ B.mode = "wait"; B.stop = cd.on!==true && cd.stop || null; B.ended = !B.stop && !!end && end<=Date.now(); const was = JSON.stringify(cd.stop||null);
         ref.onSnapshot(META, s=>{ if(s.exists && !s.metadata.fromCache && (live(s.data()) || JSON.stringify(s.data().stop||null)!==was)) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
@@ -102,8 +104,8 @@ window.BIL = (() => {
     }); }catch(e){ err(e); } };
   /* free: бўш ёки ҳали очилмаган рақам */
   B.mgrFree = async tel => { try{ const s = await fs.doc("who/"+tel).get(); if(s.exists) return false; if(await ver0(tel)<0) return true; const c = await fs.doc("clubs/"+tel).get(); return !c.exists || !!c.data().to || (c.data().on!==true && !c.data().kind); }catch(e){ err(e); } };
-  B.split = async (tel, pw, name, old) => { await B.setPw(tel, pw, name); try{ await fs.doc("clubs/"+tel).set({on:true, to:ADMIN, name:name||""}, {merge:true}); await fs.doc("clubs/"+ADMIN).set({mgr:tel}, {merge:true}); if(old && old!==tel) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
-  B.unsplit = async old => { try{ await fs.doc("clubs/"+ADMIN).set({mgr:""}, {merge:true}); if(old) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
+  B.split = async (tel, pw, name, old) => { await B.setPw(tel, pw, name); try{ await fs.doc("clubs/"+tel).set({on:true, stop:null, to:ADMIN, name:name||""}, {merge:true}); B.mgrNum = tel; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); await fs.doc("clubs/"+ADMIN).set({mgr:tel}, {merge:true}); if(old && old!==tel) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
+  B.unsplit = async old => { try{ await fs.doc("clubs/"+ADMIN).set({mgr:""}, {merge:true}); B.mgrNum = ""; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); if(old) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
   B.rename = async (ph, name) => { try{ await fs.doc("bil/"+ph+"/pub/club").set({name}, {merge:true}); await fs.doc("clubs/"+ph).set({name}, {merge:true}); }catch(e){ err(e); } };
   B.setPin = pin => fs.doc("clubs/"+ADMIN).set({pin}, {merge:true}).catch(err);
   B.daysOf = async (ph, m) => { const R = await fs.collection("bil/"+ph+"/rec").get(), L = await Promise.all(R.docs.map(d => fs.collection("bil/"+ph+"/rec/"+d.id+"/d").where("m", ">=", m).get())); return L.flatMap(q => q.docs.flatMap(d => Object.values(d.data().g||{}))); };

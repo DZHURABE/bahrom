@@ -35,7 +35,10 @@ window.BIL = (() => {
   /* Бош админнинг ўз клуби алоҳида рақамга ажратилган бўлса, маълумот ADMIN рақамида туради */
   B.dataOf = ph => B.mgrNum && ph===B.mgrNum ? ADMIN : ph;
   B.stopClub = async (ph, stop) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {stop, ...(stop.a && stop.w ? {on:false} : {})}, {merge:true}); b.set(fs.doc("bil/"+B.dataOf(ph)+"/pub/stop"), {k:stop.k==="f"?"f":"x", at:stop.at, a:!!stop.a, w:!!stop.w}); await b.commit().catch(err); };
-  B.openClub = async (ph, o) => { const b = fs.batch(); b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); b.delete(fs.doc("bil/"+B.dataOf(ph)+"/pub/stop")); await b.commit().catch(err); };
+  /* Очилганда pub/stop ўчмайди: op (очилган пайт) туради, админ ва ишчида 5 дақиқалик огоҳлантириш шундан чиқади */
+  B.openClub = async (ph, o) => { const k = await fs.doc("clubs/"+ph).get().catch(()=>null), q = k && k.exists && k.data().stop, p = fs.doc("bil/"+B.dataOf(ph)+"/pub/stop"), b = fs.batch();
+    b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); if(q) b.set(p, {a:false, w:false, op:Date.now(), k:q.k==="f"?"f":"x", oa:q.a!==0, ow:q.w!==0}); else b.delete(p); await b.commit().catch(err); };
+  B.watchOpen = () => fs.doc(base()+"pub/stop").onSnapshot(s=>{ const x = s.exists ? s.data() : null; B.opened = x && x.op ? x : null; dispatchEvent(new Event("bil-open")); }, ()=>{});
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }
     if(!window.firebase){ B.mode = "offline"; return; }

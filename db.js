@@ -56,6 +56,8 @@ window.BIL = (() => {
   B.moyDays = async (ph, f) => rowsOf(await fs.collection("bil/"+ph+"/live").where("d", ">=", f).get().catch(err));
   B.moySave = async (day, pl, car, id, v, x, st) => { const b = fs.batch(), L = "live/"; b.set(fs.doc(base()+L+"car-"+pl), {pl, ...car, vs:{[id]:v}}, {merge:true}); b.set(fs.doc(base()+L+"md-"+day), {d:day, v:{[id]:v && {...v, ...x}}}, {merge:true});
     if(Object.keys(st).length) b.set(fs.doc(base()+L+"stock"), {s:Object.fromEntries(Object.entries(st).map(([k,n]) => [k, firebase.firestore.FieldValue.increment(n)]))}, {merge:true}); await b.commit().catch(err); };
+  B.carDebts = async () => rowsOf(await fs.collection(base()+"live").where("dbt", ">", 0).limit(200).get().catch(err));
+  B.moyPay = async (day, pl, left, id, p) => { const b = fs.batch(), L = "live/"; b.set(fs.doc(base()+L+"car-"+pl), {dbt:left, pays:{[id]:p}}, {merge:true}); b.set(fs.doc(base()+L+"md-"+day), {d:day, p:{[id]:p}}, {merge:true}); await b.commit().catch(err); };
   B.clubKind = async () => { const s = await quick(fs.doc(base()+"pub/club")); return s.exists ? s.data().kind||"" : ""; };
   B.watchOpen = () => fs.doc(base()+"pub/stop").onSnapshot(s=>{ const x = s.exists ? s.data() : null; B.opened = x && x.op ? x : null; dispatchEvent(new Event("bil-open")); }, ()=>{});
   B.init = async () => {

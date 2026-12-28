@@ -47,6 +47,16 @@ window.BIL = (() => {
     b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); if(q) b.set(p, {a:false, w:false, op:Date.now(), k:q.k==="f"?"f":"x", oa:q.a!==0, ow:q.w!==0}); else b.delete(p); await b.commit().catch(err); };
   B.askLit = async (ph, H) => { const b = fs.batch(); for(const h of H) b.set(fs.doc("bil/"+B.dataOf(ph)+"/live/lit-"+h), {hall:h, at:Date.now()}, {merge:true}); await b.commit().catch(err); };
   B.picOf = async (ph, id) => { const s = await fs.doc("bil/"+B.dataOf(ph)+"/pics/"+id).get(), u = s.exists && String(s.data().d); if(!u || !u.startsWith("data:image/jpeg;base64,")) throw "pic"; return u; };
+  /* Мой алмаштириш: машиналар live/car-РАҚАМ, кунлик ташрифлар live/md-КУН. Керагигина ўқилади */
+  B.live1 = (id, n, e) => fs.doc(base()+"live/"+id).onSnapshot(META, n, e||(()=>{}));
+  B.carGet = async pl => { const s = await fs.doc(base()+"live/car-"+pl).get().catch(err); return s.exists ? s.data() : null; };
+  const rowsOf = s => s.docs.map(q => q.data());
+  B.carFind = async t => rowsOf(await fs.collection(base()+"live").where("kw", "array-contains", t).limit(12).get().catch(err));
+  B.carDue = async (f, t) => rowsOf(await fs.collection(base()+"live").where("nxd", ">=", f).where("nxd", "<=", t).limit(60).get().catch(err));
+  B.moyDays = async (ph, f) => rowsOf(await fs.collection("bil/"+ph+"/live").where("d", ">=", f).get().catch(err));
+  B.moySave = async (day, pl, car, id, v, x, st) => { const b = fs.batch(), L = "live/"; b.set(fs.doc(base()+L+"car-"+pl), {pl, ...car, vs:{[id]:v}}, {merge:true}); b.set(fs.doc(base()+L+"md-"+day), {d:day, v:{[id]:v && {...v, ...x}}}, {merge:true});
+    if(Object.keys(st).length) b.set(fs.doc(base()+L+"stock"), {s:Object.fromEntries(Object.entries(st).map(([k,n]) => [k, firebase.firestore.FieldValue.increment(n)]))}, {merge:true}); await b.commit().catch(err); };
+  B.clubKind = async () => { const s = await quick(fs.doc(base()+"pub/club")); return s.exists ? s.data().kind||"" : ""; };
   B.watchOpen = () => fs.doc(base()+"pub/stop").onSnapshot(s=>{ const x = s.exists ? s.data() : null; B.opened = x && x.op ? x : null; dispatchEvent(new Event("bil-open")); }, ()=>{});
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }

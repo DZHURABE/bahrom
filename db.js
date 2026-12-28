@@ -12,6 +12,13 @@ window.BIL = (() => {
   const pass = (wid, code) => `bil:${code}:${wid}`;
   const base = () => `bil/${B.ph}/`;
   const err = e => { const c = String(e && e.code || ""); throw { code: /permission-denied/.test(c) ? "invalid_argument" : /resource-exhausted/.test(c) ? "quota_exceeded" : "unavailable", message: String(e && e.message || "") }; };
+  /* Тез очилиш: илгари бир марта тўлиқ очилган бўлса (warm), экран телефондаги нусхадан дарров чиқади, сервердагиси орқада текширилади */
+  const WK = "bil_warm", KEYOF = () => B.own || (B.wid ? B.ph+"."+B.wid : "");
+  B.setWarm = () => { const k = KEYOF(); if(k && LS.get(WK)!==k) LS.set(WK, k); };
+  const quick = async r => { if(LS.get(WK)) try{ const s = await r.get({source:"cache"}); if(s.exists) return s; }catch(e){} return r.get(); };
+  const later = (s, r, f) => { if(s.metadata.fromCache) r.get({source:"server"}).then(f).catch(()=>{}); };
+  /* Суст интернетда кириш текшируви 1,2 сониядан ортиқ кутилмайди: тармоқ хатоси деб қаралади ва сақланган ҳисоб қолади */
+  const hurry = () => { const f0 = window.fetch, end = Date.now()+1200; window.fetch = function(u, o){ const p = f0.apply(window, arguments), l = end-Date.now(); if(!/(identitytoolkit|securetoken)\.googleapis\.com/.test(String(u && u.url || u))) return p; return Promise.race([p, new Promise((_, n) => setTimeout(() => n(new TypeError("slow")), Math.max(0, l)))]); }; return () => { window.fetch = f0; }; };
   const firstUser = a => new Promise(r => { const un = a.onAuthStateChanged(u => { un(); r(u); }); });
 
   /* Ишчи ҳаволаси: #i=992XXXXXXXXX.кАлит */
@@ -44,16 +51,18 @@ window.BIL = (() => {
     if(!window.firebase){ B.mode = "offline"; return; }
     let w = LS.get(KEY);
     const app = w ? firebase.initializeApp(window.FIREBASE_CONFIG, "bilw") : firebase.initializeApp(window.FIREBASE_CONFIG);
+    const calm = LS.get(WK) ? hurry() : null;
     auth = app.auth(); fs = app.firestore();
     fs.settings({ ignoreUndefinedProperties:true, merge:true });
     try{ await fs.enablePersistence({synchronizeTabs:true}); }catch(e){}
-    const u = await firstUser(auth);
+    const u = await firstUser(auth); if(calm) calm();
     if(w && w.p && !u){ LS.set(KEY, null); location.reload(); return; }
     if(w){
       B.ph = w.ph; B.wid = w.wid; B.cc = w.ph;
-      try{ const s = await fs.doc(base()+"pub/"+B.wid).get(); B.info = s.exists ? s.data() : null; if(!s.exists){ B.mode = s.metadata.fromCache ? "offline" : "gone"; return; } }
+      try{ const pr = fs.doc(base()+"pub/"+B.wid), s = await quick(pr); B.warm = !!s.metadata.fromCache; later(s, pr, x => { if(!x.exists || x.data().n!==s.data().n) location.reload(); }); B.info = s.exists ? s.data() : null; if(!s.exists){ B.mode = s.metadata.fromCache ? "offline" : "gone"; return; } }
       catch(e){ if(!u){ B.mode = "offline"; return; } B.info = {}; }
-      if(await B.stopped()){ B.stopWait(); return; }
+      let calmStop = false; if(B.warm) try{ const q = await fs.doc(base()+"pub/stop").get({source:"cache"}); calmStop = !(q.exists && q.data().w!==false); }catch(e){ calmStop = true; }
+      if(!calmStop && await B.stopped()){ B.stopWait(); return; }
       fs.doc(base()+"pub/stop").onSnapshot(s=>{ if(s.exists && s.data().w!==false && !s.metadata.fromCache) location.reload(); }, ()=>{});
       B.mode = u && (B.info.n==null || u.email===mail(B.ph,B.wid,B.info.n)) ? "worker" : "code"; B.uid = B.mode==="worker" ? u.uid : "";
       return;
@@ -61,15 +70,21 @@ window.BIL = (() => {
     if(!u){ B.mode = "none"; return; }
     B.ph = String(u.email||"").split("@")[0].split("_")[0]; B.uid = u.uid; B.cc = B.ph; B.own = B.ph; B.admin = B.ph===ADMIN;
     try{
-      const v = await ver0(B.ph); if(u.email!==omail(B.ph, Math.max(0,v))){ await auth.signOut(); B.ph = ""; B.mode = "none"; return; }
-      const ref = fs.doc("clubs/"+B.ph); let c = await ref.get();
+      const vr = fs.doc("vers/"+B.ph), sg = s => u.email===omail(B.ph, Math.max(0, s.exists ? s.data().v||0 : -1)); let vs = await quick(vr); if(vs.metadata.fromCache && !sg(vs)) vs = await vr.get();
+      const me = B.ph; later(vs, vr, async s => { if(u.email!==omail(me, Math.max(0, s.exists ? s.data().v||0 : -1))){ await auth.signOut(); location.reload(); } });
+      if(!sg(vs)){ await auth.signOut(); B.ph = ""; B.mode = "none"; return; }
+      const ref = fs.doc("clubs/"+B.ph); let c = await quick(ref);
       if(!c.exists && !c.metadata.fromCache){ await ref.set({phone:B.ph, name:LS.get("bil_name")||"", at:firebase.firestore.FieldValue.serverTimestamp(), on:false}); c = await ref.get(); }
-      const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = x => x.on===true && !(x.stop && x.stop.a) && (!tms(x.until) || tms(x.until)>Date.now());
+      const lv = x => x.on===true && !(x.stop && x.stop.a) && (!tms(x.until) || tms(x.until)>Date.now());
+      /* Нусхада ёпиқ турган бўлса, балки очилгандир: сервердан сўралади */
+      if(c.metadata.fromCache && !B.admin && !lv(c.data()||{})) c = await ref.get();
+      B.warm = !!c.metadata.fromCache; const sum = x => JSON.stringify([x.kind||"", x.mgr||"", x.to||"", +x.price||0]); if(c.exists) later(c, ref, s => { if(s.exists && sum(s.data())!==sum(c.data())) location.reload(); });
+      const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = lv;
       B.price = +cd.price||0; B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
       /* Бош админ ижарачининг ичига кирган: ҳамма маълумот ўша жойники бўлади, «Ижара» бўлими ёпиқ туради */
       const vw = B.admin && SV.get();
       B.hub = B.admin && !!cd.mgr; if(B.admin) B.mgrNum = cd.mgr||"";
-      if(vw && (vw!==B.ph || B.hub)){ const x = await fs.doc("clubs/"+vw).get(); if(x.exists){ const d = x.data(); B.view = true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
+      if(vw && (vw!==B.ph || B.hub)){ const x = await quick(fs.doc("clubs/"+vw)); if(x.exists){ const d = x.data(); B.view = true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
       if(!B.admin && !live(cd)){ B.mode = "wait"; B.stop = cd.stop && (cd.on!==true || cd.stop.a) ? cd.stop : null; B.ended = !B.stop && !!end && end<=Date.now(); const was = JSON.stringify(cd.stop||null);
         ref.onSnapshot(META, s=>{ if(s.exists && !s.metadata.fromCache && (live(s.data()) || JSON.stringify(s.data().stop||null)!==was)) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
@@ -200,7 +215,9 @@ window.BIL = (() => {
   const busy = () => document.querySelector("dialog[open]") || /^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName||"");
   let next = "";
   const swap = () => { if(!next || busy()) return; const [v,at] = (SS("bil_try")||"").split("|"); if(v===next && Date.now()-at<6e4) return;
-    try{ sessionStorage.setItem("bil_try", next+"|"+Date.now()); }catch(e){ return; } location.reload(); };
+    try{ sessionStorage.setItem("bil_try", next+"|"+Date.now()); }catch(e){ return; } fresh(next); };
+  /* Экран нусхадан очилади, шунинг учун аввал янги нусха (sw.js) жойлашади, кейин саҳифа қайта очилади */
+  const fresh = async v => { try{ const c = navigator.serviceWorker, g = c && await c.getRegistration(); if(g && c.controller){ await g.update(); for(let k=0;k<100;k++){ if(!g.installing && !g.waiting && await caches.has("bh-bilyard-v"+v)) break; await new Promise(r => setTimeout(r, 250)); } } }catch(e){} if(busy()){ next = v; try{ sessionStorage.removeItem("bil_try"); }catch(e){} return; } location.reload(); };
   const look = async () => { if(document.hidden) return; try{ const r = await fetch("version.json?_u="+Date.now(), {cache:"no-store"}); if(!r.ok) return; const sd = Date.parse(r.headers.get("date")||""); if(sd){ const n=Date.now(), x=n-sd, y=x-(+r.headers.get("age")||0)*1e3; B.skew = Math.round((Math.abs(x)<Math.abs(y)?x:y)/6e4); } const v = String((await r.json()).v||""); next = v && mine && v!==mine ? v : ""; swap(); }catch(e){} };
   setInterval(swap, 1000);
   look(); setInterval(look, 15000); document.addEventListener("visibilitychange", ()=>{ if(!document.hidden) look(); }); addEventListener("online", look);

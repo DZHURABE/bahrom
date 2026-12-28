@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
-<meta name="build" content="261228100000">
+<meta name="build" content="261228130000">
 <meta name="theme-color" content="#0F9D7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -12,12 +12,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js?v=261228100000"></script>
-<script src="db.js?v=261228100000"></script>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Unbounded:wght@500;600;700&display=swap">
+<link rel="stylesheet" href="lib/fonts.css">
 <script>try{var t=localStorage.getItem("bilyard_theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <style>
 :root{color-scheme:light;--bg:#F2F5F4;--bg2:#E7ECEA;--card:#FFF;--card2:#EEF2F1;--ink:#14201E;--dim:#5C6E69;--line:rgba(20,32,30,.1);--acc:#0F9D7A;--acct:#0B7A5F;--accs:#D7F1E9;--on:#FFF;--free:#0B7A54;--busy:#C43A26;--busys:#FBE3DE;--warn:#C98A12;--h1:#16B387;--h2:#0A5F4E;--navb:rgba(255,255,255,.9);--sh:0 1px 2px rgba(16,32,28,.06),0 2px 8px rgba(16,32,28,.05);--up:var(--bg2);--go:var(--acc);--link:var(--acct);--gold:#F5C542}
@@ -39,6 +34,46 @@ section{padding-block:16px 40px}.ic{width:24px;height:24px;flex:none;fill:none;s
 h2 .ic{width:28px;height:28px;color:var(--link);margin-right:8px;vertical-align:-6px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
+<style>
+#spl{position:fixed;inset:0;z-index:60;display:grid;place-items:center;overflow:hidden;background:radial-gradient(70% 45% at 50% 46%,#22B98F,transparent 75%),linear-gradient(180deg,#0F9D7A,#075244);transition:opacity .28s,transform .28s;touch-action:manipulation}
+#spl.go{opacity:0;transform:scale(1.12);pointer-events:none}#spl svg{width:min(64vw,270px);overflow:visible}#spl p{position:absolute;left:24px;right:24px;bottom:15%;margin:0;text-align:center;color:#fff;font-weight:600;opacity:0;transition:opacity .3s}#spl p.on{opacity:1}
+#spl g,#spl ellipse,#spl path{transform-box:view-box}
+#spl .run{animation:spR .95s cubic-bezier(.3,.6,.45,1) both}@keyframes spR{from{transform:translateX(-330px)}to{transform:none}}
+#spl .bob{transform-origin:100px 196px;animation:spB .19s ease-in-out 5 alternate,spS .42s .95s ease-out both}@keyframes spB{from{transform:rotate(9deg)}to{transform:translateY(-13px) rotate(9deg)}}@keyframes spS{0%{transform:rotate(9deg)}30%{transform:rotate(-13deg) scale(1.05,.93)}65%{transform:rotate(4deg) scale(.97,1.04)}to{transform:none}}
+#spl .l1{transform-origin:82px 160px;animation:spL .19s linear 5 alternate}#spl .l2{transform-origin:118px 160px;animation:spL .19s linear 5 alternate-reverse}@keyframes spL{from{transform:rotate(-52deg)}to{transform:rotate(52deg)}}
+#spl .face{animation:spF .3s 1.08s ease-in-out both}@keyframes spF{from{transform:translateX(30px) scaleX(.8)}to{transform:none}}#spl .face{transform-origin:100px 100px}
+#spl .eo{animation:spO .5s 1.5s both}@keyframes spO{0%,14%{opacity:1}15%,84%{opacity:0}85%,100%{opacity:1}}#spl .ec{animation:spC .5s 1.5s both}@keyframes spC{0%,14%{opacity:0}15%,84%{opacity:1}85%,100%{opacity:0}}
+#spl .hd{transform-origin:100px 190px;animation:spH .5s 1.5s ease-in-out both}@keyframes spH{0%,to{transform:none}35%,65%{transform:rotate(7deg)}}
+#spl .st{transform-origin:176px 62px;animation:spT .5s 1.56s both}@keyframes spT{0%{transform:scale(0) rotate(-40deg);opacity:0}45%{transform:scale(1.2);opacity:1}to{transform:scale(0) rotate(50deg);opacity:0}}
+#spl .du{opacity:0;animation:spD .5s .85s ease-out}@keyframes spD{0%{opacity:.8;transform:none}to{opacity:0;transform:translate(26px,-14px)}}
+#spl.w .bob{transform-origin:100px 196px;animation:spW 1s ease-in-out infinite alternate}@keyframes spW{to{transform:translateY(-6px) scale(.99,1.02)}}#spl.w .pu{animation:spP 2.6s ease-in-out infinite}@keyframes spP{0%,20%,to{transform:none}35%,50%{transform:translateX(-5px)}70%,85%{transform:translateX(5px)}}
+#spl.q *{animation:none!important}#spl.q .ec,#spl.q .st{opacity:0}#spl .ec,#spl .st{opacity:0}
+</style>
+<div id="spl" aria-hidden="true"><svg viewBox="0 0 200 215"><defs><radialGradient id="spg" cx=".36" cy=".28" r=".85"><stop offset="0" stop-color="#FFE27A"/><stop offset=".45" stop-color="#FFC21F"/><stop offset="1" stop-color="#D98300"/></radialGradient><clipPath id="spk"><circle cx="100" cy="96" r="72"/></clipPath></defs>
+<g class="run"><ellipse cx="100" cy="207" rx="58" ry="7" fill="#03352B" opacity=".45"/><g class="du" fill="#D9FFF1"><circle cx="150" cy="200" r="8"/><circle cx="166" cy="194" r="6"/><circle cx="178" cy="200" r="4"/></g>
+<g class="hd"><g class="bob"><g class="l1"><path d="M82 158v34" stroke="#5B3A06" stroke-width="9" stroke-linecap="round"/><path d="M73 204q-1-14 10-14 6 7 17 7 5 1 5 7z" fill="#fff"/><path d="M73 204h32" stroke="#D8342B" stroke-width="4"/></g><g class="l2"><path d="M118 158v34" stroke="#5B3A06" stroke-width="9" stroke-linecap="round"/><path d="M109 204q-1-14 10-14 6 7 17 7 5 1 5 7z" fill="#fff"/><path d="M109 204h32" stroke="#D8342B" stroke-width="4"/></g>
+<circle cx="100" cy="96" r="72" fill="url(#spg)"/><ellipse cx="72" cy="46" rx="20" ry="10" fill="#fff" opacity=".55" transform="rotate(-32 72 46)"/>
+<g clip-path="url(#spk)"><g class="face"><circle cx="100" cy="49" r="17" fill="#fff"/><path d="M95 44l7-5v20" fill="none" stroke="#14201E" stroke-width="5" stroke-linejoin="round"/>
+<ellipse cx="74" cy="92" rx="16" ry="19" fill="#fff"/><g class="pu"><circle cx="75" cy="94" r="9.500" fill="#14201E"/><circle cx="78.500" cy="90" r="3.200" fill="#fff"/></g>
+<g class="eo"><ellipse cx="126" cy="92" rx="16" ry="19" fill="#fff"/><g class="pu"><circle cx="125" cy="94" r="9.500" fill="#14201E"/><circle cx="128.500" cy="90" r="3.200" fill="#fff"/></g></g>
+<path class="ec" d="M110 96q16-15 32 0" fill="none" stroke="#14201E" stroke-width="6.500" stroke-linecap="round"/>
+<ellipse cx="52" cy="117" rx="9" ry="6" fill="#FF7B4A" opacity=".55"/><ellipse cx="148" cy="117" rx="9" ry="6" fill="#FF7B4A" opacity=".55"/>
+<path d="M76 121q24 9 48 0-3 27-24 27t-24-27z" fill="#7A1E12"/><path d="M85 139q15-9 30 0-6 9-15 9t-15-9z" fill="#FF7A70"/></g></g></g></g>
+<path class="st" d="M176 40q3 19 22 22-19 3-22 22-3-19-22-22 19-3 22-22z" fill="#FFF3B0"/></g></svg><p></p></div>
+<script>
+/* Очилиш: шар югуриб келиб кўз қисади. Дастур шу орада юкланади. Ўзи қайта очилганда (янгиланиш) анимация такрорланмайди, экранга тегса ўтиб кетади */
+(function(){var e=document.getElementById('spl'),t0=Date.now(),seen,min=2050,S=function(){return sessionStorage};try{seen=S().getItem('bh_spl');S().setItem('bh_spl','1')}catch(x){}
+if(seen){min=0;e.className='q';e.style.visibility='hidden';setTimeout(function(){e.style.visibility='';e.className='w'},500)}
+var L='tg';try{L=localStorage.getItem('bilyard_lang')||L}catch(x){}var P={tg:'Интернет суст, пайваст шуда истодааст…',ru:'Слабый интернет, подключаемся…',uz:'Интернет суст, уланяпти…'};
+var bye=function(){clearInterval(k);e.style.visibility='';e.classList.add('go');setTimeout(function(){e.remove()},300)};e.onclick=function(){min=0};
+var k=setInterval(function(){var n=Date.now()-t0,l=document.getElementById('load'),ok=window.bahromOk&&l&&l.hidden;if(ok&&n>=min||n>12000||n>6300&&!window.bahromOk){if(seen&&n<500)e.remove(),clearInterval(k);else bye();return}
+if(n>2300&&!seen)e.classList.add('w');if(n>4000){var p=e.querySelector('p');p.textContent=P[L]||P.uz;p.className='on'}},40)})();
+</script>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="config.js?v=261228130000"></script>
+<script src="db.js?v=261228130000"></script>
 
 <style>
 header{padding-block:16px 0}header select{width:auto;max-width:48vw}header .row{flex-wrap:nowrap}
@@ -1330,7 +1365,7 @@ function watch(make,cb){let un=null,stop=false,t=2000,down=false,no=0;const up=(
  const go=()=>{if(stop)return;un=make().onSnapshot(s=>{if(!s.metadata.fromCache){t=2000;no=0;up()}cb(s)},e=>{if(stop)return;if(e?.code==='invalid_argument'){if(BIL.mode==='worker'){fired();return}if(BIL.mode==='owner'&&++no>=3){BIL.mode=BIL.admin?'rules':'wait';lk='';draw();return}}if(!down){down=true;bad++;net()}clearTimeout(timer);setTimeout(go,t);t=Math.min(t*2,60000)})};go();
  return()=>{stop=true;up();un?.()}}
 addEventListener('online',()=>{net();draw()});addEventListener('offline',net);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&db){subLog();if(!S.dlg)draw()}});
-const got=(k,s)=>{D[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache||s.size)ready.add(k);if(!s.metadata.fromCache&&(['goods','tables','halls','norm'].includes(k)||k==='live'&&!osh()))pubMenu();if(!s.metadata.fromCache&&k==='halls'){clearTimeout(timer);if(say.net){say.net=0;say('')}}draw()};
+const got=(k,s)=>{D[k]=s.docs.map(d=>({...d.data(),id:d.id}));if(!s.metadata.fromCache||s.size||k==='live'&&BIL.warm)ready.add(k);if(!s.metadata.fromCache&&k==='live')BIL.setWarm();if(!s.metadata.fromCache&&(['goods','tables','halls','norm'].includes(k)||k==='live'&&!osh()))pubMenu();if(!s.metadata.fromCache&&k==='halls'){clearTimeout(timer);if(say.net){say.net=0;say('')}}draw()};
 function follow(base){subs[base]?.();const from=min;subs[base]=watch(()=>db.collection(base).where('m','>=',from),s=>{LOG[base]=s.docs.map(d=>({...d.data(),id:d.id}));draw()})}
 function subLog(){if(!db)return;if(!owner){const m=add(today(),-1).slice(0,7);if(min!==m){min=m;follow('rec/'+me+'/d')}return}const m=[prevOf(...range())[0],add(today(),-62)].sort()[0].slice(0,7);if(min&&m>=min)return;min=m;for(const b of Object.keys(subs))follow(b)}
 let going=false;
@@ -1358,5 +1393,5 @@ h?.ready?h.ready(start):start(h?.data);
 window.bahromOk=1;try{const b=document.querySelector('meta[name=build]').content;if((sessionStorage.getItem('bil_try')||'').split('|')[0]===b){sessionStorage.removeItem('bil_try');setTimeout(()=>say(tr('Дастур янгиланди.')),1500)}}catch{}setInterval(()=>{if(inn())tick();if(hubSync.s)hubSync(hubSync.s)},1000);setInterval(()=>{if(document.hidden)return;if(db)subLog();if(!S.dlg)draw()},60000);
 }
 </script>
-<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});</script><script src="bayram.js"></script>
+<script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});</script><script src="bayram.js?v=261228130000"></script>
 </body></html>

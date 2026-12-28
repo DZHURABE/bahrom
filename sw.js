@@ -1,5 +1,5 @@
-const V = "261228150000", C = "bh-bilyard-v"+V, L = "bhlib-1";
-const LIB = ["lib/kiy.webp","lib/firebase-app-compat.js","lib/firebase-auth-compat.js","lib/firebase-firestore-compat.js","lib/fonts.css",...["golos","unbounded"].flatMap(f=>["cyrillic","cyrillic-ext","latin"].map(x=>"lib/"+f+"-"+x+".woff2"))];
+const V = "261228170000", C = "bh-bilyard-v"+V, L = "bhlib-1";
+const LIB = ["lib/firebase-app-compat.js","lib/firebase-auth-compat.js","lib/firebase-firestore-compat.js","lib/fonts.css",...["golos","unbounded"].flatMap(f=>["cyrillic","cyrillic-ext","latin"].map(x=>"lib/"+f+"-"+x+".woff2"))];
 const APP = ["db.js","config.js","bayram.js","manifest.json","icon-192.png","icon-512.png"];
 /* Саҳифа ва кутубхоналар телефонда сақланади: дастур интернетни кутмай очилади. Янги версия чиқса, sw.js янгиланади ва янги нусха тўлиқ тушгандан кейингина алмашади */
 const take = async (c, u) => { const r = await fetch(u, {cache:"reload"}); if(!r.ok) throw u; await c.put(u, r); };

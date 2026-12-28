@@ -45,6 +45,8 @@ window.BIL = (() => {
   /* Очилганда pub/stop ўчмайди: op (очилган пайт) туради, админ ва ишчида 5 дақиқалик огоҳлантириш шундан чиқади */
   B.openClub = async (ph, o) => { const k = await fs.doc("clubs/"+ph).get().catch(()=>null), q = k && k.exists && k.data().stop, p = fs.doc("bil/"+B.dataOf(ph)+"/pub/stop"), b = fs.batch();
     b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); if(q) b.set(p, {a:false, w:false, op:Date.now(), k:q.k==="f"?"f":"x", oa:q.a!==0, ow:q.w!==0}); else b.delete(p); await b.commit().catch(err); };
+  B.askLit = async (ph, H) => { const b = fs.batch(); for(const h of H) b.set(fs.doc("bil/"+B.dataOf(ph)+"/live/lit-"+h), {hall:h, at:Date.now()}, {merge:true}); await b.commit().catch(err); };
+  B.picOf = async (ph, id) => { const s = await fs.doc("bil/"+B.dataOf(ph)+"/pics/"+id).get(), u = s.exists && String(s.data().d); if(!u || !u.startsWith("data:image/jpeg;base64,")) throw "pic"; return u; };
   B.watchOpen = () => fs.doc(base()+"pub/stop").onSnapshot(s=>{ const x = s.exists ? s.data() : null; B.opened = x && x.op ? x : null; dispatchEvent(new Event("bil-open")); }, ()=>{});
   B.init = async () => {
     if(!window.FIREBASE_CONFIG || /PASTE/.test(window.FIREBASE_CONFIG.apiKey||"PASTE")){ B.mode = "config"; return; }

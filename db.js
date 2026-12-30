@@ -173,6 +173,9 @@ window.BIL = (() => {
     catch(e){ const c = String(e.code||""); if(/network/.test(c)) throw {code:"unavailable"}; if(/too-many/.test(c)) throw {many:true}; return false; }
   };
   /* Сотилган дона сони: қолдиқ шундан чиқади. live/stock ни ишчи ҳам ёза олади, маҳсулотнинг ўзини фақат админ */
+  /* Бир нечта ёзув битта пакетда: ё ҳаммаси тушади, ё ҳеч бири */
+  B.pack = (L, M) => { const b = fs.batch(); for(const [p, o, m] of L) m ? b.set(fs.doc(base()+p), o, {merge:true}) : b.set(fs.doc(base()+p), o);
+    if(M && Object.keys(M).length) b.set(fs.doc(base()+"live/stock"), {s:Object.fromEntries(Object.entries(M).map(([k,n])=>[k, firebase.firestore.FieldValue.increment(n)]))}, {merge:true}); return b.commit().catch(err); };
   B.sold = M => fs.doc(base()+"live/stock").set({s:Object.fromEntries(Object.entries(M).map(([k,n])=>[k, firebase.firestore.FieldValue.increment(n)]))}, {merge:true}).catch(()=>{});
   B.club = (n,e) => fs.doc(base()+"pub/club").onSnapshot(META, n, e);
   B.logout = async () => { SV.set(""); try{ await auth.signOut(); }catch(e){} };

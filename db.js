@@ -1,4 +1,4 @@
-/* build 261230235000
+/* build 261231002000
    BH Бильярд: Firebase билан алоқа.
    Клуб эгаси: рақам ва парол. Ишчи: эгаси берган ҳавола ва ўз коди. Бош админ: ADMIN рақами.
    Маълумотлар: bil/{рақам}/...  Рухсатлар: firestore.rules (у ерда ҳам админ рақами бор) */
@@ -149,7 +149,7 @@ window.BIL = (() => {
     h.docs.forEach(q => { if(old && q.data().name===old) b.set(fs.doc(p+"halls/"+q.id), {name}, {merge:true}); });
     await b.commit(); }catch(e){ err(e); } };
   B.setPin = pin => fs.doc("clubs/"+ADMIN).set({pin}, {merge:true}).catch(err);
-  B.daysOf = async (ph, m) => { const R = await fs.collection("bil/"+ph+"/rec").get(), L = await Promise.all(R.docs.map(d => fs.collection("bil/"+ph+"/rec/"+d.id+"/d").where("m", ">=", m).get())); return L.flatMap(q => q.docs.flatMap(d => Object.values(d.data().g||{}))); };
+  B.daysOf = async (ph, m) => { const R = await fs.collection("bil/"+ph+"/rec").get(), L = await Promise.all(R.docs.map(d => fs.collection("bil/"+ph+"/rec/"+d.id+"/d").where("m", ">=", m).get())); const D = L.flatMap(q => q.docs.map(d => d.data())); return {g:Object.assign({}, ...D.map(d => d.g||{})), s:Object.assign({}, ...D.map(d => d.s||{}))}; };
   B.setRent = (ph, o) => { const x = {...o, ...("until" in o ? {until:o.until?firebase.firestore.Timestamp.fromMillis(o.until):null} : {})}; return o.on===true ? B.openClub(ph, x) : fs.doc("clubs/"+ph).set(x, {merge:true}).catch(err); };
   B.tms = v => tms(v);
   B.clubs = (n,e) => fs.collection("clubs").onSnapshot(META, n, e);

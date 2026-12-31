@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>BH Бильярд</title>
 <meta name="description" content="Бильярд клуби ҳисоби: столлар, вақт, ишчилар, смена, фойда ва зарар">
-<meta name="build" content="261231152000">
+<meta name="build" content="261231153500">
 <meta name="theme-color" content="#0F9D7A">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -54,8 +54,11 @@ body[data-v=stollar] main{background:var(--bgg),var(--bg)!important}
 
 .tbs{grid-template-columns:auto minmax(0,1fr) auto}.tbs span{min-width:0;flex:1;text-align:left}.tbs small{display:block;font-size:12.5px;font-weight:600;color:var(--dim);margin-top:1px}.tbs[aria-checked=true] small{color:var(--acct)}
 .sw{flex:none;width:46px;height:27px;border-radius:14px;background:var(--dim);position:relative;margin-left:auto;transition:background .15s}.sw:after{content:'';position:absolute;left:3px;top:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .15s}[aria-checked=true]>.sw{background:var(--acc)}[aria-checked=true]>.sw:after{transform:translateX(19px)}
+/* Қиш: декабрь, январь, февраль. Расм қишки, устида қор ёғади */
+#qor{display:none}html.qish{--vt:url(lib/vatan-qish.jpg)}html.qish #top.home{position:relative}html.qish #top.home>*{position:relative;z-index:1}
+html.qish #top.home>#qor{display:block;position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
 /* Тожикистон безаги (эгаси берган расм): расм орқада, ном ва рақамлар устида */
-#top.home{padding-bottom:14px!important;border-bottom:2px solid #E3B95A;background:linear-gradient(180deg,rgba(45,10,18,.78) 0,rgba(45,10,18,.5) 52px,rgba(45,10,18,0) 92px),url(lib/vatan2.jpg) 50% 0/100% auto no-repeat,#5B1022!important}
+#top.home{padding-bottom:14px!important;border-bottom:2px solid #E3B95A;background:linear-gradient(180deg,rgba(45,10,18,.78) 0,rgba(45,10,18,.5) 52px,rgba(45,10,18,0) 92px),var(--vt,url(lib/vatan2.jpg)) 50% 0/100% auto no-repeat,#5B1022!important}
 #top.home>.brandrow{margin-bottom:clamp(96px,29vw,150px)}
 #top.wk>.brandrow{margin-bottom:clamp(84px,25vw,130px)!important}
 #top.wk .s4,#top.wk .pyw,#top.wk .bt2>div{background:rgba(52,12,21,.74)!important}
@@ -65,7 +68,7 @@ body[data-v=stollar] main{background:var(--bgg),var(--bg)!important}
 #top.home .shc,#top.home .dlb{background:rgba(52,12,21,.6);border-color:rgba(227,185,90,.6)}
 #top.home .mny:not(.two)>*{padding:9px 13px;border-radius:16px}
 @media(min-width:600px){#top.home{background-size:auto,cover!important;background-position:0 0,50% 40%!important}}
-</style></head><body>
+</style></head><body><script>[11,0,1].includes(new Date().getMonth())&&document.documentElement.classList.add("qish")</script>
 <style>
 #spl{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;background:linear-gradient(180deg,#0F9D7A,#075244);color:#fff;transition:opacity .25s;touch-action:manipulation}#spl.go{opacity:0;pointer-events:none}
 #spl div{display:flex;font:700 min(11vw,52px)/1.2 Unbounded,Golos Text,system-ui,sans-serif}#spl div b{font-weight:700;animation:spA .5s cubic-bezier(.2,1.5,.5,1) both}@keyframes spA{from{opacity:0;transform:translateY(46px) scale(.5)}}
@@ -73,7 +76,7 @@ body[data-v=stollar] main{background:var(--bgg),var(--bg)!important}
 #spl p{position:absolute;left:24px;right:24px;bottom:15%;margin:0;text-align:center;font-weight:600;opacity:0;transition:opacity .3s}#spl p.on{opacity:1}
 </style>
 <div id="spl" aria-hidden="true"><div></div><i></i><p></p></div>
-<script>if(window.BHA)document.documentElement.classList.add("apk")</script><script>
+<script>
 /* Очилиш ёзуви: ҳарфлар бирма-бир чиқади, дастур шу орада юкланади. Экранга тегса ўтиб кетади, оддий қайта юкланишда такрорланмайди */
 (function(){var e=document.getElementById('spl'),t0=Date.now(),seen,q,L='tg',T='БИЛЬЯРД',min=1400;try{L=localStorage.getItem('bilyard_lang')||L;if(localStorage.getItem('bil_kind')==='osh')T=L==='ru'?'СТОЛОВАЯ':'ОШХОНА';if(localStorage.getItem('bil_kind')==='moy'){T='АВТОСЕРВИС';e.firstChild.style.fontSize='min(8vw,38px)'}}catch(x){}
 try{seen=sessionStorage.getItem('bh_spl');sessionStorage.setItem('bh_spl','1');q=(sessionStorage.getItem('bil_try')||'').split('|');if(q[1]&&Date.now()-q[1]<9e4)seen=null}catch(x){}
@@ -86,8 +89,8 @@ if(n>1500)e.classList.add('w');if(n>4000){var p=e.querySelector('p');p.textConte
 <script src="lib/firebase-app-compat.js"></script>
 <script src="lib/firebase-auth-compat.js"></script>
 <script src="lib/firebase-firestore-compat.js"></script>
-<script src="config.js?v=261231152000"></script>
-<script src="db.js?v=261231152000"></script>
+<script src="config.js?v=261231153500"></script>
+<script src="db.js?v=261231153500"></script>
 
 <style>
 header{padding-block:16px 0}header select{width:auto;max-width:48vw}header .row{flex-wrap:nowrap}
@@ -103,7 +106,7 @@ nav a[aria-current]{background:var(--up);color:var(--ink)}
 <style>#alarm{position:fixed;z-index:8;left:12px;right:12px;bottom:12px;max-width:560px;margin:auto;background:#111113;color:#fff;border:4px solid #ffd21f;border-radius:18px;padding:18px;display:grid;gap:12px;font-size:20px;font-weight:700;box-shadow:0 10px 40px #000a}#alarm button{background:#ffd21f;color:#111113;font-size:19px}#login label{display:grid;gap:5px;font-weight:600}</style>
 <div id="alarm" role="alert" hidden><div id="alT"></div><button data-do="ack">Кўрдим</button></div>
 <div id="wrn" role="status" hidden></div><div id="vwb" hidden></div>
-<header id="top"><div class="in brandrow"><div class="logo"><span class="mark"></span><div><h1 class="club">Бильярд</h1><span id="net"></span></div></div><button class="meb" id="meB" data-do="men" hidden></button><span class="hbs" id="hbs" hidden></span><button class="dlb" id="dlb" data-do="inst" hidden></button><button class="shc" id="shc" data-do="goto" data-id="smena" hidden></button><div class="lang" role="group" aria-label="Забон / Язык / Til"><button data-do="lang" data-id="tg">TJ</button><button data-do="lang" data-id="uz">UZ</button><button data-do="lang" data-id="ru">RU</button></div></div><div class="in" id="ttl" hidden></div><div class="in"><select id="hallF" aria-label="BH" hidden></select></div><div class="in" id="heroBox"></div><button id="outB" data-do="out" hidden>Чиқиш</button></header>
+<header id="top"><canvas id="qor" aria-hidden="true"></canvas><div class="in brandrow"><div class="logo"><span class="mark"></span><div><h1 class="club">Бильярд</h1><span id="net"></span></div></div><button class="meb" id="meB" data-do="men" hidden></button><span class="hbs" id="hbs" hidden></span><button class="dlb" id="dlb" data-do="inst" hidden></button><button class="shc" id="shc" data-do="goto" data-id="smena" hidden></button><div class="lang" role="group" aria-label="Забон / Язык / Til"><button data-do="lang" data-id="tg">TJ</button><button data-do="lang" data-id="uz">UZ</button><button data-do="lang" data-id="ru">RU</button></div></div><div class="in" id="ttl" hidden></div><div class="in"><select id="hallF" aria-label="BH" hidden></select></div><div class="in" id="heroBox"></div><button id="outB" data-do="out" hidden>Чиқиш</button></header>
 <nav id="nav" aria-label="Меню" hidden><a href="#stollar"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 6v12" /><circle cx="7.500" cy="12" r="1"/></svg>Столлар</a><a href="#hisobot"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-7M12 20V4M19 20V9"/></svg>Ҳисобот</a><a href="#smena"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.5-5 4-7 8-7s7.500 2 8 7"/></svg>Ишчилар</a><a href="#xarajat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.500"/></svg>Харажат</a><a href="#sozlama"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/></svg>Созлама</a></nav>
 <main class="in">
 <section id="load"><p class="dim">Юкланяпти… Бир дақиқагача кутинг.</p></section>
@@ -1686,4 +1689,12 @@ window.bahromOk=1;try{const b=document.querySelector('meta[name=build]').content
 }
 </script>
 <script>if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).catch(()=>{});</script>
+<script>/* қор: фақат бош саҳифа тепасида, кўринмаётганда тўхтайди */
+(()=>{if(!document.documentElement.classList.contains('qish'))return;const c=document.getElementById('qor'),H=document.getElementById('top'),x=c&&c.getContext('2d');if(!x)return;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,R=(a,b)=>a+Math.random()*(b-a);let W=0,h=0,D=1,lt=0;
+const F=Array.from({length:70},(_,i)=>({x:Math.random(),y:Math.random(),r:i%5===0?R(2.2,3.1):R(.9,2),p:R(0,6),v:R(.8,1.25)}));
+const size=()=>{W=H.clientWidth;h=H.clientHeight;D=Math.min(2,devicePixelRatio||1);c.width=W*D;c.height=h*D};
+const paint=(t,dt)=>{if(H.clientWidth!==W||H.clientHeight!==h)size();if(!W||!h)return;x.setTransform(D,0,0,D,0,0);x.clearRect(0,0,W,h);x.fillStyle='#fff';for(const f of F){f.y+=dt*f.v*(14+f.r*13)/h;if(f.y>1.02){f.y=-.03;f.x=Math.random()}x.globalAlpha=f.r>2.1?.92:.72;x.beginPath();x.arc(f.x*W+11*Math.sin(t*.6+f.p),f.y*h,f.r,0,6.3);x.fill()}x.globalAlpha=1};
+const on=()=>!document.hidden&&H.classList.contains('home')&&scrollY<h+20&&!document.querySelector('dialog[open]');
+if(calm){const o=()=>paint(0,0);new ResizeObserver(o).observe(H);o();return}
+const loop=n=>{requestAnimationFrame(loop);if(n-lt<33)return;const dt=Math.min(.08,(n-lt)/1e3);lt=n;if(on())paint(n/1e3,dt)};requestAnimationFrame(loop)})()</script>
 </body></html>

@@ -1,4 +1,4 @@
-/* build 261231150000
+/* build 261231152000
    BH Бильярд: Firebase билан алоқа.
    Клуб эгаси: рақам ва парол. Ишчи: эгаси берган ҳавола ва ўз коди. Бош админ: ADMIN рақами.
    Маълумотлар: bil/{рақам}/...  Рухсатлар: firestore.rules (у ерда ҳам админ рақами бор) */
@@ -46,6 +46,8 @@ window.BIL = (() => {
   /* Очилганда pub/stop ўчмайди: op (очилган пайт) туради, админ ва ишчида 5 дақиқалик огоҳлантириш шундан чиқади */
   B.openClub = async (ph, o) => { const k = await fs.doc("clubs/"+ph).get().catch(()=>null), q = k && k.exists && k.data().stop, p = fs.doc("bil/"+B.dataOf(ph)+"/pub/stop"), b = fs.batch();
     b.set(fs.doc("clubs/"+ph), {...o, on:true, stop:null}, {merge:true}); if(q) b.set(p, {a:false, w:false, op:Date.now(), k:q.k==="f"?"f":"x", oa:q.a!==0, ow:q.w!==0}); else b.delete(p); await b.commit().catch(err); };
+  /* Столни очиш-ёпиш админда ҳам турсинми: фақат бош админ ёзади (clubs/{рақам}.notb) */
+  B.setTb = async (ph, off) => { const b = fs.batch(); for(const x of new Set(ph===ADMIN || ph===B.mgrNum ? [ADMIN, B.mgrNum].filter(Boolean) : [ph])) b.set(fs.doc("clubs/"+x), {notb:off}, {merge:true}); await b.commit().catch(err); };
   B.askLit = async (ph, H) => { const b = fs.batch(); for(const h of H) b.set(fs.doc("bil/"+B.dataOf(ph)+"/live/lit-"+h), {hall:h, at:Date.now()}, {merge:true}); await b.commit().catch(err); };
   B.picOf = async (ph, id) => { const s = await fs.doc("bil/"+B.dataOf(ph)+"/pics/"+id).get(), u = s.exists && String(s.data().d); if(!u || !u.startsWith("data:image/jpeg;base64,")) throw "pic"; return u; };
   /* Мой алмаштириш: машиналар live/car-РАҚАМ, кунлик ташрифлар live/md-КУН. Керагигина ўқилади */
@@ -95,15 +97,15 @@ window.BIL = (() => {
       if(c.metadata.fromCache && !B.admin && !lv(c.data()||{})) c = await ref.get();
       B.warm = !!c.metadata.fromCache; const sum = x => JSON.stringify([x.kind||"", x.mgr||"", x.to||"", +x.price||0]); if(c.exists) later(c, ref, s => { if(s.exists && sum(s.data())!==sum(c.data())) location.reload(); });
       const cd = c.exists ? c.data() : {}, end = tms(cd.until), live = lv;
-      B.price = +cd.price||0; B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
+      B.notb = cd.notb===true; B.price = +cd.price||0; B.shop = cd.name||""; B.kind = cd.kind||""; B.tel = cd.tel||""; B.until = end;
       /* Бош админ ижарачининг ичига кирган: ҳамма маълумот ўша жойники бўлади, «Ижара» бўлими ёпиқ туради */
       const vw = B.admin && SV.get();
       B.hub = B.admin && !!cd.mgr; if(B.admin) B.mgrNum = cd.mgr||"";
-      if(vw && (vw!==B.ph || B.hub)){ const x = await quick(fs.doc("clubs/"+vw)); if(x.exists){ const d = x.data(); B.view = true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
+      if(vw && (vw!==B.ph || B.hub)){ const x = await quick(fs.doc("clubs/"+vw)); if(x.exists){ const d = x.data(); B.view = true; B.notb = d.notb===true; B.admin = false; B.hub = false; B.ph = B.cc = vw; B.shop = d.name||""; B.kind = d.kind||""; B.tel = d.mgr||d.tel||""; B.until = tms(d.until); B.mode = "owner"; return; } SV.set(""); }
       if(!B.admin && !live(cd)){ B.mode = "wait"; B.stop = cd.stop && (cd.on!==true || cd.stop.a) ? cd.stop : null; B.ended = !B.stop && !!end && end<=Date.now(); const was = JSON.stringify(cd.stop||null);
         ref.onSnapshot(META, s=>{ if(s.exists && !s.metadata.fromCache && (live(s.data()) || JSON.stringify(s.data().stop||null)!==was)) location.reload(); }, ()=>{}); return; }
       /* Ижара муддати ёки ёқилгани ўзгарса, очиқ турган дастур ҳам билиб туради */
-      if(!B.admin){ B.wstop = cd.stop||null; ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); const n = s.data().stop||null; if(JSON.stringify(n)!==JSON.stringify(B.wstop)){ B.wstop = n; dispatchEvent(new Event("bil-stop")); } }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
+      if(!B.admin){ B.wstop = cd.stop||null; ref.onSnapshot(META, s=>{ if(!s.exists || s.metadata.fromCache) return; if(!live(s.data())){ location.reload(); return; } B.until = tms(s.data().until); const nb = s.data().notb===true; if(nb!==!!B.notb){ B.notb = nb; dispatchEvent(new Event("bil-stop")); } const n = s.data().stop||null; if(JSON.stringify(n)!==JSON.stringify(B.wstop)){ B.wstop = n; dispatchEvent(new Event("bil-stop")); } }, ()=>{}); setInterval(()=>{ if(B.until && Date.now()>B.until) location.reload(); }, 60000); }
       /* Бош админ клубининг алоҳида рақами: маълумот жойида туради, фақат кириш бошқа рақамдан */
       if(!B.admin && cd.to===ADMIN){ B.mgr = true; B.tel = B.own; B.ph = B.cc = ADMIN; }
     }catch(e){ B.mode = /permission-denied/.test(e.code||"") ? "rules" : "offline"; return; }
@@ -137,7 +139,7 @@ window.BIL = (() => {
     }); }catch(e){ err(e); } };
   /* free: бўш ёки ҳали очилмаган рақам */
   B.mgrFree = async tel => { try{ const s = await fs.doc("who/"+tel).get(); if(s.exists) return false; if(await ver0(tel)<0) return true; const c = await fs.doc("clubs/"+tel).get(); return !c.exists || !!c.data().to || (c.data().on!==true && !c.data().kind); }catch(e){ err(e); } };
-  B.split = async (tel, pw, name, old) => { await B.setPw(tel, pw, name); try{ await fs.doc("clubs/"+tel).set({on:true, stop:null, to:ADMIN, name:name||""}, {merge:true}); B.mgrNum = tel; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); await fs.doc("clubs/"+ADMIN).set({mgr:tel}, {merge:true}); if(old && old!==tel) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
+  B.split = async (tel, pw, name, old) => { await B.setPw(tel, pw, name); try{ const oc = await fs.doc("clubs/"+ADMIN).get().catch(()=>null); await fs.doc("clubs/"+tel).set({on:true, stop:null, to:ADMIN, name:name||"", notb:!!(oc && oc.exists && oc.data().notb)}, {merge:true}); B.mgrNum = tel; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); await fs.doc("clubs/"+ADMIN).set({mgr:tel}, {merge:true}); if(old && old!==tel) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
   B.unsplit = async old => { try{ await fs.doc("clubs/"+ADMIN).set({mgr:""}, {merge:true}); B.mgrNum = ""; await fs.doc("bil/"+ADMIN+"/pub/stop").delete(); if(old) await fs.doc("clubs/"+old).set({on:false}, {merge:true}); }catch(e){ err(e); } };
   /* Ном ҳамма жойда алмашади: рўйхат, ичи, мижознинг QR менюси. Логотип ҳарфлари ва жой номи эски номдан олинган бўлса, улар ҳам */
   B.rename = async (ph, name) => { try{
